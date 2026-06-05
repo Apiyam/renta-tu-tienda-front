@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   SfIconCall,
   SfIconContactSupport,
@@ -16,6 +16,8 @@ import { useStoreShell } from '../lib/storeShell'
 import { ContactSectionCard } from '../components/store/ContactSectionCard'
 import { ProductImageGallery } from '../components/store/ProductImageGallery'
 import { ProductImage } from '../components/store/ProductImage'
+import { StoreSeoHead } from '../components/store/StoreSeoHead'
+import { buildStoreContactSeo } from '../lib/seo'
 
 function whatsappUrl(phone: string) {
   const digits = phone.replace(/\D/g, '')
@@ -61,6 +63,11 @@ export function StoreContactPage() {
     loadData()
   }, [loadData])
 
+  const seoConfig = useMemo(
+    () => (company && contact ? buildStoreContactSeo(company, contact) : null),
+    [company, contact],
+  )
+
   if (loading) {
     return (
       <>
@@ -74,6 +81,7 @@ export function StoreContactPage() {
 
   return (
     <>
+      <StoreSeoHead config={seoConfig} />
       {error ? <ErrorAlert message={error} onRetry={loadData} /> : null}
 
       {!error && contact ? (

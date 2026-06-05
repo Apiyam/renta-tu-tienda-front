@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { SfButton, SfIconArrowBack } from '@storefront-ui/react'
 import { StoreLoaderBar } from '../components/store/StoreLoader'
@@ -8,6 +8,8 @@ import { fetchProducts } from '../lib/api'
 import { useCart } from '../lib/cart'
 import type { Product } from '../lib/types'
 import { useStoreShell } from '../lib/storeShell'
+import { StoreSeoHead } from '../components/store/StoreSeoHead'
+import { buildStoreProductSeo } from '../lib/seo'
 
 export function StoreProductPage() {
   const { productId } = useParams<{ productId: string }>()
@@ -66,6 +68,14 @@ export function StoreProductPage() {
     loadData()
   }, [loadData])
 
+  const seoConfig = useMemo(
+    () =>
+      company && branding && product
+        ? buildStoreProductSeo(company, branding, product)
+        : null,
+    [company, branding, product],
+  )
+
   const backBar = (
     <div className="bg-white border-b border-neutral-200 px-2 py-2">
       <SfButton variant="tertiary" slotPrefix={<SfIconArrowBack />} onClick={goBack}>
@@ -86,6 +96,7 @@ export function StoreProductPage() {
 
   return (
     <>
+      <StoreSeoHead config={seoConfig} />
       {backBar}
 
       {error ? (

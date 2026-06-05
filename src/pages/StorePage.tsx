@@ -15,6 +15,8 @@ import { StoreFiltersDrawer } from '../components/store/StoreFiltersDrawer'
 import { ErrorAlert, LoadingState } from '../components/ui/StatusBlocks'
 import { countActiveFilters, sortProducts, type ProductSort } from '../lib/sortProducts'
 import { useStoreShell } from '../lib/storeShell'
+import { StoreSeoHead } from '../components/store/StoreSeoHead'
+import { buildStoreCatalogSeo } from '../lib/seo'
 
 export function StorePage() {
   const { company, branding, setCatalogHeader, showToast } = useStoreShell()
@@ -173,6 +175,11 @@ export function StorePage() {
     headerLayout.filterMode === 'bar' && !filtersInView
   const showFloatingFilter = headerLayout.filterMode === 'floating'
 
+  const seoConfig = useMemo(
+    () => (company && branding ? buildStoreCatalogSeo(company, branding) : null),
+    [company, branding],
+  )
+
   useEffect(() => {
     setCatalogHeader({
       search,
@@ -200,6 +207,7 @@ export function StorePage() {
 
   return (
     <>
+      <StoreSeoHead config={seoConfig} />
       {showFloatingFilter ? (
         <StoreFilterFab
           activeCount={activeFilterCount}
