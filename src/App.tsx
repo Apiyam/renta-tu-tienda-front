@@ -12,7 +12,7 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<StoreHomePage />} />
-          <Route path="/:company/tiendita" element={<StoreLayout />}>
+          <Route path="/:company" element={<StoreLayout />}>
             <Route path="catalogo" element={<StorePage />} />
             <Route path="catalogo/producto/:productId" element={<StoreProductPage />} />
             <Route path="contacto" element={<StoreContactPage />} />
