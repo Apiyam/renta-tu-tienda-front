@@ -71,7 +71,7 @@ export function ProductGrid({ products, storeLogo, onAdd, onOpen }: ProductGridP
                   className="w-full text-center typography-text-xs font-medium text-neutral-500 py-2.5 rounded-lg bg-neutral-100 border border-neutral-200"
                   aria-disabled
                 >
-                  Agotado
+                  Agotado 
                 </p>
               )}
             </div>
