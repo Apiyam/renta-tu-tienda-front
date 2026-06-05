@@ -107,6 +107,7 @@ export function usePageSeo(config: PageSeoConfig | null | undefined) {
         config.image,
         config.productPrice,
         config.productAvailability,
+        config.imageAlt,
       ].join('|')
     : ''
 

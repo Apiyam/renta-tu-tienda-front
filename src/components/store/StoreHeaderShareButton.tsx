@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { SfIconShare } from '@storefront-ui/react'
 import { shareOrCopyUrl } from '../../lib/share'
+import { stripHtmlToText } from '../../lib/descriptionHtml'
 
 interface StoreHeaderShareButtonProps {
   companySlug: string
   storeName?: string
+  storeDescription?: string | null
   primaryColor?: string
   iconColor?: string
 }
@@ -12,11 +14,14 @@ interface StoreHeaderShareButtonProps {
 export function StoreHeaderShareButton({
   companySlug,
   storeName,
+  storeDescription,
   primaryColor = '#6f4a2e',
   iconColor = '#faf6f1',
 }: StoreHeaderShareButtonProps) {
   const [shareMsg, setShareMsg] = useState<string | null>(null)
   const displayName = storeName?.trim() || 'Tiendita'
+  const plainDescription = storeDescription ? stripHtmlToText(storeDescription).trim() : ''
+  const shareText = plainDescription || `Mira el catálogo de ${displayName}`
   const storeUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/${companySlug}`
@@ -26,7 +31,7 @@ export function StoreHeaderShareButton({
     const result = await shareOrCopyUrl({
       url: storeUrl,
       title: displayName,
-      text: `Mira el catálogo de ${displayName}`,
+      text: shareText,
     })
 
     if (result === 'cancelled') return

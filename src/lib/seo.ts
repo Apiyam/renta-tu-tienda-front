@@ -1,5 +1,5 @@
 import { stripHtmlToText } from './descriptionHtml'
-import { formatPrice, imageSrc } from './format'
+import { imageSrc } from './format'
 import { getProductImages } from './productImages'
 import type { Product } from './types'
 import type { StoreBranding } from './storeCatalog'
@@ -44,19 +44,37 @@ export function truncateDescription(text: string, max = META_DESCRIPTION_MAX): s
   return `${clean.slice(0, max - 1).trim()}…`
 }
 
-/** Open Graph requiere URL absoluta https; data: URLs no son válidas. */
-export function resolveOgImageUrl(
-  primary?: string | null,
-  fallback?: string | null,
-): string | undefined {
-  for (const candidate of [primary, fallback]) {
-    if (!candidate?.trim()) continue
-    const src = imageSrc(candidate)
-    if (!src || src.startsWith('data:')) continue
-    if (src.startsWith('http://') || src.startsWith('https://')) return src
-    if (src.startsWith('/')) return absoluteUrl(src)
-  }
+function toPlainDescription(value: string | null | undefined): string {
+  if (!value?.trim()) return ''
+  return stripHtmlToText(value).trim()
+}
+
+/** Open Graph requiere URL absoluta https; data: URLs no sirven para previews. */
+export function resolveShareImageUrl(raw?: string | null): string | undefined {
+  if (!raw?.trim()) return undefined
+  const src = imageSrc(raw)
+  if (!src || src.startsWith('data:')) return undefined
+  if (src.startsWith('http://') || src.startsWith('https://')) return src
+  if (src.startsWith('/')) return absoluteUrl(src)
   return undefined
+}
+
+/** Logo de la tienda para compartir catálogo. */
+export function resolveStoreShareImage(logo?: string | null): string | undefined {
+  return resolveShareImageUrl(logo)
+}
+
+/** Primera imagen del producto con URL pública; si no hay, logo de la tienda. */
+export function resolveProductShareImage(
+  product: Product,
+  storeLogo?: string | null,
+): string | undefined {
+  const images = getProductImages(product)
+  for (const img of images) {
+    const url = resolveShareImageUrl(img)
+    if (url) return url
+  }
+  return resolveStoreShareImage(storeLogo)
 }
 
 function productAvailability(product: Product): 'in stock' | 'out of stock' {
@@ -64,20 +82,26 @@ function productAvailability(product: Product): 'in stock' | 'out of stock' {
   return 'out of stock'
 }
 
+function storeDescriptionText(branding: StoreBranding, storeName: string): string {
+  const fromDescription = toPlainDescription(branding.description)
+  if (fromDescription) return fromDescription
+
+  const tagline = branding.tagline?.trim()
+  if (tagline) return tagline
+
+  return `Catálogo en línea de ${storeName}.`
+}
+
 function productDescriptionText(product: Product, storeName: string): string {
-  const fromHtml = product.description ? stripHtmlToText(product.description) : ''
-  if (fromHtml) return fromHtml
+  const fromDescription = toPlainDescription(product.description)
+  if (fromDescription) return fromDescription
 
-  const pricePart = product.hide_price
-    ? 'Consulta precio y disponibilidad.'
-    : `Desde ${formatPrice(product.price)}.`
-
-  return `${product.name} en ${storeName}. ${pricePart} Pide por WhatsApp desde el catálogo.`
+  return `${product.name} — ${storeName}`
 }
 
 export function buildHomeSeo(): PageSeoConfig {
   return {
-    title: 'Tiendita — Catálogos en línea para tu negocio',
+    title: 'Tiendita',
     description:
       'Crea y comparte tu catálogo digital. Tus clientes exploran productos, arman pedido y te contactan por WhatsApp.',
     canonicalPath: '/',
@@ -93,25 +117,18 @@ export function buildStoreCatalogSeo(
   branding: StoreBranding,
 ): PageSeoConfig {
   const storeName = branding.store_name.trim() || company
-  const tagline = branding.tagline?.trim()
-  const description = tagline
-    ? truncateDescription(
-        `${tagline} Explora productos y servicios de ${storeName} y haz tu pedido en línea.`,
-      )
-    : truncateDescription(
-        `Catálogo en línea de ${storeName}. Descubre productos, consulta precios y pide fácil por WhatsApp.`,
-      )
-
+  const description = truncateDescription(storeDescriptionText(branding, storeName))
   const canonicalPath = `/${company}`
   const url = absoluteUrl(canonicalPath)
+  const image = resolveStoreShareImage(branding.logo)
 
   return {
-    title: `${storeName} | Catálogo en línea`,
+    title: storeName,
     description,
     canonicalPath,
     ogType: 'website',
-    image: resolveOgImageUrl(branding.logo),
-    imageAlt: `Logo de ${storeName}`,
+    image,
+    imageAlt: storeName,
     siteName: storeName,
     locale: DEFAULT_LOCALE,
     robots: 'index, follow',
@@ -129,8 +146,8 @@ export function buildStoreCatalogSeo(
         '@type': 'Store',
         name: storeName,
         url,
-        image: resolveOgImageUrl(branding.logo),
-        description: tagline || description,
+        image,
+        description,
       },
     ],
   }
@@ -145,8 +162,7 @@ export function buildStoreProductSeo(
   const description = truncateDescription(productDescriptionText(product, storeName))
   const canonicalPath = `/${company}/producto/${product.id}`
   const url = absoluteUrl(canonicalPath)
-  const images = getProductImages(product)
-  const ogImage = resolveOgImageUrl(images[0], branding.logo)
+  const image = resolveProductShareImage(product, branding.logo)
   const availability = productAvailability(product)
 
   const jsonLd: Record<string, unknown> = {
@@ -155,7 +171,7 @@ export function buildStoreProductSeo(
     name: product.name,
     description,
     url,
-    image: ogImage ? [ogImage] : undefined,
+    image: image ? [image] : undefined,
     brand: {
       '@type': 'Brand',
       name: storeName,
@@ -180,11 +196,11 @@ export function buildStoreProductSeo(
   }
 
   return {
-    title: `${product.name} | ${storeName}`,
+    title: product.name,
     description,
     canonicalPath,
     ogType: 'product',
-    image: ogImage,
+    image,
     imageAlt: product.name,
     siteName: storeName,
     locale: DEFAULT_LOCALE,
@@ -201,32 +217,29 @@ export function buildStoreContactSeo(
   contact: StoreContactInfo,
 ): PageSeoConfig {
   const storeName = contact.store_name.trim() || company
-  const fromDescription = contact.description
-    ? truncateDescription(stripHtmlToText(contact.description))
-    : ''
+  const fromDescription = toPlainDescription(contact.description)
   const description =
-    fromDescription ||
-    truncateDescription(
-      `Contacto de ${storeName}. WhatsApp, ubicaciones, horarios y redes sociales.`,
-    )
+    truncateDescription(fromDescription) ||
+    truncateDescription(contact.tagline?.trim() || `Contacto de ${storeName}.`)
 
   const canonicalPath = `/${company}/contacto`
   const url = absoluteUrl(canonicalPath)
+  const image = resolveStoreShareImage(contact.logo)
 
   return {
-    title: `Contacto | ${storeName}`,
+    title: storeName,
     description,
     canonicalPath,
     ogType: 'profile',
-    image: resolveOgImageUrl(contact.logo),
-    imageAlt: `Contacto de ${storeName}`,
+    image,
+    imageAlt: storeName,
     siteName: storeName,
     locale: DEFAULT_LOCALE,
     robots: 'index, follow',
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'ContactPage',
-      name: `Contacto — ${storeName}`,
+      name: storeName,
       url,
       description,
       mainEntity: {

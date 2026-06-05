@@ -43,6 +43,7 @@ function StoreLayoutFrame() {
       <StoreHeader
         storeName={branding?.store_name || company || 'Tienda'}
         tagline={branding?.tagline}
+        storeDescription={branding?.description}
         logo={branding?.logo}
         theme={branding?.theme}
         companySlug={company}

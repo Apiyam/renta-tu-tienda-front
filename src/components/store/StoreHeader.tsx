@@ -12,6 +12,7 @@ import { StoreHeaderShareButton } from './StoreHeaderShareButton'
 interface StoreHeaderProps {
   storeName: string
   tagline?: string | null
+  storeDescription?: string | null
   logo?: string | null
   theme?: StoreThemeConfig
   companySlug?: string
@@ -55,6 +56,7 @@ function StoreSearchField({
 export function StoreHeader({
   storeName,
   tagline,
+  storeDescription,
   logo,
   theme,
   companySlug,
@@ -138,6 +140,7 @@ export function StoreHeader({
       <StoreHeaderShareButton
         companySlug={companySlug}
         storeName={storeName}
+        storeDescription={storeDescription}
         primaryColor={theme?.primaryColor}
         iconColor={theme?.tertiaryFontColor}
       />

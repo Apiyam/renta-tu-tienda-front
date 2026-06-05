@@ -8,6 +8,7 @@ export interface StoreBranding {
   id: number
   store_name: string
   tagline: string | null
+  description: string | null
   logo: string | null
   theme: StoreThemeConfig
   whatsapp: string | null
@@ -54,6 +55,7 @@ export async function fetchStoreBranding(slug: string): Promise<StoreBranding> {
     id: contact.id,
     store_name: contact.store_name,
     tagline: contact.tagline,
+    description: contact.description,
     logo: contact.logo,
     theme: contact.theme,
     whatsapp: contact.whatsapp,
