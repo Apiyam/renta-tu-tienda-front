@@ -19,8 +19,8 @@ export function StoreHeaderShareButton({
   const displayName = storeName?.trim() || 'Tiendita'
   const storeUrl =
     typeof window !== 'undefined'
-      ? `${window.location.origin}/${companySlug}/tiendita/catalogo`
-      : `/${companySlug}/tiendita/catalogo`
+      ? `${window.location.origin}/${companySlug}`
+      : `/${companySlug}`
 
   const shareStore = async () => {
     const result = await shareOrCopyUrl({

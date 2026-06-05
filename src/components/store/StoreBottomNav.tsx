@@ -34,8 +34,8 @@ export function StoreBottomNav({
 }: StoreBottomNavProps) {
   const location = useLocation()
   const { totalItems } = useCart()
-  const base = companySlug ? `/${companySlug}/tiendita` : ''
-  const catalogPath = `${base}/catalogo`
+  const base = companySlug ? `/${companySlug}` : ''
+  const catalogPath = base
   const contactPath = `${base}/contacto`
   const isCatalog =
     location.pathname === catalogPath || location.pathname.startsWith(`${catalogPath}/producto/`)

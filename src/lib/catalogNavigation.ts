@@ -31,5 +31,5 @@ export function loadCatalogListState(company: string): CatalogListState | null {
 }
 
 export function productDetailPath(company: string, productId: number) {
-  return `/${company}/tiendita/catalogo/producto/${productId}`
+  return `/${company}/producto/${productId}`
 }

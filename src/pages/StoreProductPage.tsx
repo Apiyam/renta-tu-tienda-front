@@ -18,7 +18,7 @@ export function StoreProductPage() {
   const [error, setError] = useState<string | null>(null)
   const [product, setProduct] = useState<Product | null>(null)
 
-  const catalogPath = company ? `/${company}/tiendita/catalogo` : '/'
+  const catalogPath = company ? `/${company}` : '/'
 
   const goBack = () => {
     if (window.history.length > 1) {

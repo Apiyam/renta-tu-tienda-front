@@ -23,7 +23,7 @@ export function StoreHomePage() {
             e.preventDefault()
             const value = slug.trim().toLowerCase()
             if (!value) return
-            navigate(`/${value}/tiendita/catalogo`)
+            navigate(`/${value}`)
           }}
         >
           <SfInput
@@ -36,7 +36,7 @@ export function StoreHomePage() {
           </SfButton>
         </form>
         <p className="typography-text-xs text-neutral-500 mt-4">
-          Ejemplo: <code className="text-neutral-700">/mi-tienda/tiendita/catalogo</code>
+          Ejemplo: <code className="text-neutral-700">/mi-tienda</code>
         </p>
       </div>
     </section>
