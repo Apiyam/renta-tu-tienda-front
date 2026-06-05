@@ -50,7 +50,14 @@ export function ProductGrid({ products, storeLogo, onAdd, onOpen }: ProductGridP
                 <p className="font-bold typography-text-base store-price mt-1">
                   {product.hide_price ? 'Precio a consultar' : formatPrice(product.price)}
                 </p>
-                <p className="typography-text-xs mt-1 text-[#1644ad]">
+                <p className="typography-text-xs mt-1 text-[#1644ad]" style={{ 
+                  
+                    color: '#1644ad',
+                    fontWeight: 'bold',
+                    background: '#f1f1f1',
+                    padding: '3px 10px',
+                    borderRadius: '5px',
+                 }}>
                   Toca para ver detalles
                 </p>
            
