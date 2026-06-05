@@ -1,0 +1,32 @@
+{
+  "name": "apistore-frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@neondatabase/postgrest-js": "^0.2.0-beta",
+    "@storefront-ui/react": "^4.0.1",
+    "@storefront-ui/shared": "^3.1.0",
+    "@supabase/supabase-js": "^2.106.2",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-router-dom": "^7.6.0",
+    "react-use": "^17.6.0"
+  },
+  "devDependencies": {
+    "@storefront-ui/typography": "^3.1.0",
+    "@tailwindcss/vite": "^4.3.0",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^5.0.0",
+    "tailwindcss": "^4.3.0",
+    "typescript": "~5.8.3",
+    "vite": "^8.0.12"
+  }
+}
