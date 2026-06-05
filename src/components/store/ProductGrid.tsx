@@ -50,9 +50,10 @@ export function ProductGrid({ products, storeLogo, onAdd, onOpen }: ProductGridP
                 <p className="font-bold typography-text-base store-price mt-1">
                   {product.hide_price ? 'Precio a consultar' : formatPrice(product.price)}
                 </p>
-                <p className="typography-text-xs text-neutral-400 mt-1">
+                <p className="typography-text-xs mt-1 text-[#1644ad]">
                   Toca para ver detalles
                 </p>
+           
               </div>
             </button>
             <div className="shrink-0 px-3 pb-3 pt-0">
@@ -70,7 +71,7 @@ export function ProductGrid({ products, storeLogo, onAdd, onOpen }: ProductGridP
                   className="w-full text-center typography-text-xs font-medium text-neutral-500 py-2.5 rounded-lg bg-neutral-100 border border-neutral-200"
                   aria-disabled
                 >
-                  Sin existencias
+                  Agotado
                 </p>
               )}
             </div>
