@@ -13,7 +13,7 @@ import { FEATURED_CATEGORY_ID, isRealCategoryId } from '../lib/catalogFilters'
 import { loadCatalogListState, productDetailPath, saveCatalogListState } from '../lib/catalogNavigation'
 import { StoreFiltersDrawer } from '../components/store/StoreFiltersDrawer'
 import { ErrorAlert, LoadingState } from '../components/ui/StatusBlocks'
-import { countActiveFilters, sortProducts, type ProductSort } from '../lib/sortProducts'
+import { countActiveFilters, groupProductsByCategory, sortProducts, type ProductSort } from '../lib/sortProducts'
 import { useStoreShell } from '../lib/storeShell'
 import { StoreSeoHead } from '../components/store/StoreSeoHead'
 import { buildStoreCatalogSeo } from '../lib/seo'
@@ -134,6 +134,9 @@ export function StorePage() {
     return () => observer.disconnect()
   }, [loading, categories.length, allSubcategories.length])
 
+  const isAllCategoriesView =
+    selectedCategoryId === null && search.trim().length === 0
+
   const filteredProducts = useMemo(() => {
     let list = allProducts
     const q = search.trim().toLowerCase()
@@ -158,6 +161,11 @@ export function StorePage() {
 
     return sortProducts(list, sortBy)
   }, [allProducts, selectedCategoryId, selectedSubcategoryId, search, sortBy])
+
+  const groupedSections = useMemo(() => {
+    if (!isAllCategoriesView) return undefined
+    return groupProductsByCategory(allProducts, categories, sortBy)
+  }, [isAllCategoriesView, allProducts, categories, sortBy])
 
   const activeFilterCount = countActiveFilters(
     selectedCategoryId,
@@ -237,7 +245,8 @@ export function StorePage() {
             ) : null}
           </div>
           <ProductGrid
-            products={filteredProducts}
+            products={groupedSections ? [] : filteredProducts}
+            groupedSections={groupedSections}
             storeLogo={branding?.logo}
             onAdd={handleAddToCart}
             onOpen={openProduct}
