@@ -6,8 +6,8 @@
 @source "../node_modules/@storefront-ui/react";
 
 @theme {
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Fraunces", ui-serif, Georgia, serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
 
   --color-coffee-50: #faf6f1;
   --color-coffee-100: #f0e6d8;
@@ -20,6 +20,16 @@
   --color-coffee-800: #452c1c;
   --color-coffee-900: #2f1e12;
   --color-coffee-950: #1a110a;
+
+  --color-landing-ink: #0a0a0b;
+  --color-landing-charcoal: #161618;
+  --color-landing-warm: #f6f3ed;
+  --color-landing-linen: #ebe6dc;
+  --color-landing-copper: #b8734a;
+  --color-landing-copper-dark: #9a5f42;
+  --color-landing-copper-light: #d4956c;
+  --color-landing-sage: #5c6b62;
+  --color-landing-mist: #8a9199;
 
   /* Valores por defecto; se sobreescriben en runtime con applyStoreTheme() */
   --color-primary-50: color-mix(in srgb, var(--store-primary, #6f4a2e) 10%, white);
@@ -37,6 +47,7 @@
 @layer base {
   html {
     font-family: var(--font-sans);
+    scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -179,6 +190,27 @@
 @keyframes store-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@layer components {
+  .landing-page {
+    font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  }
+
+  .landing-display {
+    font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+
+  .landing-hero-bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(105deg, rgba(10, 10, 11, 0.92) 0%, rgba(10, 10, 11, 0.55) 48%, rgba(10, 10, 11, 0.25) 100%),
+      linear-gradient(0deg, rgba(10, 10, 11, 0.4) 0%, transparent 40%);
   }
 }
 

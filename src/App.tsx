@@ -4,14 +4,14 @@ import { StoreLayout } from './components/store/StoreLayout'
 import { StorePage } from './pages/StorePage'
 import { StoreProductPage } from './pages/StoreProductPage'
 import { StoreContactPage } from './pages/StoreContactPage'
-import { StoreHomePage } from './pages/StoreHomePage'
+import { LandingPage } from './pages/LandingPage'
 
 export default function App() {
   return (
     <CartProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<StoreHomePage />} />
+          <Route path="/" element={<LandingPage />} />
           <Route path="/:company" element={<StoreLayout />}>
             <Route index element={<StorePage />} />
             <Route path="producto/:productId" element={<StoreProductPage />} />

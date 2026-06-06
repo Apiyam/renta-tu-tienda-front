@@ -21,7 +21,7 @@ export interface PageSeoConfig {
   productAvailability?: 'in stock' | 'out of stock'
 }
 
-const DEFAULT_SITE_NAME = 'Tiendita'
+const DEFAULT_SITE_NAME = 'Renta tu tienda'
 const DEFAULT_LOCALE = 'es_MX'
 const META_DESCRIPTION_MAX = 160
 
@@ -101,14 +101,16 @@ function productDescriptionText(product: Product, storeName: string): string {
 
 export function buildHomeSeo(): PageSeoConfig {
   return {
-    title: 'Tiendita',
+    title: 'Renta tu tienda — Tu WhatsApp como punto de venta',
     description:
-      'Crea y comparte tu catálogo digital. Tus clientes exploran productos, arman pedido y te contactan por WhatsApp.',
+      'Utiliza tu WhatsApp con una tienda en línea donde tus clientes ven tus productos y te ordenan fácilmente. Crea tu tiendita en minutos.',
     canonicalPath: '/',
     ogType: 'website',
     siteName: DEFAULT_SITE_NAME,
     locale: DEFAULT_LOCALE,
     robots: 'index, follow',
+    image: absoluteUrl('/og/home.jpg'),
+    imageAlt: 'Renta tu tienda — Catálogo en línea con pedidos por WhatsApp',
   }
 }
 
@@ -120,7 +122,7 @@ export function buildStoreCatalogSeo(
   const description = truncateDescription(storeDescriptionText(branding, storeName))
   const canonicalPath = `/${company}`
   const url = absoluteUrl(canonicalPath)
-  const image = resolveStoreShareImage(branding.logo)
+  const image = resolveStoreShareImage(branding.logo) ?? absoluteUrl('/og/home.jpg')
 
   return {
     title: storeName,
@@ -162,7 +164,7 @@ export function buildStoreProductSeo(
   const description = truncateDescription(productDescriptionText(product, storeName))
   const canonicalPath = `/${company}/producto/${product.id}`
   const url = absoluteUrl(canonicalPath)
-  const image = resolveProductShareImage(product, branding.logo)
+  const image = resolveProductShareImage(product, branding.logo) ?? absoluteUrl('/og/home.jpg')
   const availability = productAvailability(product)
 
   const jsonLd: Record<string, unknown> = {
@@ -224,7 +226,7 @@ export function buildStoreContactSeo(
 
   const canonicalPath = `/${company}/contacto`
   const url = absoluteUrl(canonicalPath)
-  const image = resolveStoreShareImage(contact.logo)
+  const image = resolveStoreShareImage(contact.logo) ?? absoluteUrl('/og/home.jpg')
 
   return {
     title: storeName,

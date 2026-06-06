@@ -71,12 +71,18 @@ function applyPageSeo(config: PageSeoConfig) {
     upsertMeta('og:image', config.image, 'property')
     upsertMeta('og:image:alt', config.imageAlt || config.title, 'property')
     upsertMeta('og:image:secure_url', config.image, 'property')
+    upsertMeta('og:image:width', '1200', 'property')
+    upsertMeta('og:image:height', '630', 'property')
+    upsertMeta('og:image:type', 'image/jpeg', 'property')
     upsertMeta('twitter:image', config.image)
     upsertMeta('twitter:image:alt', config.imageAlt || config.title)
   } else {
     document.head.querySelectorAll(`meta[property="og:image"][${MANAGED}]`).forEach((n) => n.remove())
     document.head.querySelectorAll(`meta[property="og:image:alt"][${MANAGED}]`).forEach((n) => n.remove())
     document.head.querySelectorAll(`meta[property="og:image:secure_url"][${MANAGED}]`).forEach((n) => n.remove())
+    document.head.querySelectorAll(`meta[property="og:image:width"][${MANAGED}]`).forEach((n) => n.remove())
+    document.head.querySelectorAll(`meta[property="og:image:height"][${MANAGED}]`).forEach((n) => n.remove())
+    document.head.querySelectorAll(`meta[property="og:image:type"][${MANAGED}]`).forEach((n) => n.remove())
     document.head.querySelectorAll(`meta[name="twitter:image"][${MANAGED}]`).forEach((n) => n.remove())
   }
 
