@@ -2,7 +2,7 @@ import { rewrite } from '@vercel/functions'
 
 /** User-agents de previews sociales (WhatsApp, Facebook, X, etc.) */
 const BOT_UA =
-  /facebookexternalhit|whatsapp|twitterbot|linkedinbot|slackbot|telegrambot|discordbot|embedly|quora link preview|redditbot|pinterest|vkshare|W3C_Validator/i
+  /facebookexternalhit|WhatsApp|whatsapp|twitterbot|linkedinbot|slackbot|telegrambot|discordbot|embedly|quora link preview|redditbot|pinterest|vkshare|W3C_Validator/i
 
 export const config = {
   matcher: [
