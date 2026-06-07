@@ -155,6 +155,44 @@ export function buildStoreCatalogSeo(
   }
 }
 
+export function buildStoreCategorySeo(
+  company: string,
+  branding: StoreBranding,
+  categoryLabel: string,
+  canonicalPath: string,
+): PageSeoConfig {
+  const storeName = branding.store_name.trim() || company
+  const description = truncateDescription(
+    `${categoryLabel} — catálogo de ${storeName}.`,
+  )
+  const url = absoluteUrl(canonicalPath)
+  const image = resolveStoreShareImage(branding.logo) ?? absoluteUrl('/og/home.jpg')
+
+  return {
+    title: `${storeName} - ${categoryLabel}`,
+    description,
+    canonicalPath,
+    ogType: 'website',
+    image,
+    imageAlt: `${storeName} - ${categoryLabel}`,
+    siteName: storeName,
+    locale: DEFAULT_LOCALE,
+    robots: 'index, follow',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: `${storeName} - ${categoryLabel}`,
+      url,
+      description,
+      isPartOf: {
+        '@type': 'Store',
+        name: storeName,
+        url: absoluteUrl(`/${company}`),
+      },
+    },
+  }
+}
+
 export function buildStoreProductSeo(
   company: string,
   branding: StoreBranding,

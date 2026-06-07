@@ -7,9 +7,12 @@ import {
   buildWhatsAppOrderMessage,
   defaultPaymentMethod,
   defaultShippingMethod,
+  isNationalShipping,
   openWhatsAppWithMessage,
   registerSale,
+  shippingDisplayName,
   shippingLabel,
+  shippingSummaryCost,
 } from '../../lib/checkout'
 
 interface CheckoutFormProps {
@@ -36,6 +39,7 @@ export function CheckoutForm({
   const [customerWhatsapp, setCustomerWhatsapp] = useState('')
   const [paymentId, setPaymentId] = useState<number | null>(null)
   const [shippingId, setShippingId] = useState<number | null>(null)
+  const [shippingAddress, setShippingAddress] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -49,6 +53,7 @@ export function CheckoutForm({
 
   const selectedPayment = paymentMethods.find((m) => m.id === paymentId)
   const selectedShipping = shippingMethods.find((m) => m.id === shippingId)
+  const needsShippingAddress = selectedShipping ? isNationalShipping(selectedShipping) : false
 
   const subtotal = totalPrice
   const shippingCost = selectedShipping?.price ?? 0
@@ -59,7 +64,8 @@ export function CheckoutForm({
     customerWhatsapp.replace(/\D/g, '').length >= 8 &&
     Boolean(selectedPayment) &&
     Boolean(selectedShipping) &&
-    items.length > 0
+    items.length > 0 &&
+    (!needsShippingAddress || shippingAddress.trim().length >= 10)
 
   async function handleConfirm() {
     if (!selectedPayment || !selectedShipping || !businessWhatsapp) {
@@ -78,6 +84,7 @@ export function CheckoutForm({
         customerWhatsapp: customerWhatsapp.trim(),
         paymentMethod: selectedPayment,
         shippingMethod: selectedShipping,
+        shippingAddress: needsShippingAddress ? shippingAddress.trim() : undefined,
         items,
         subtotal,
         shippingCost,
@@ -208,12 +215,37 @@ export function CheckoutForm({
                     type="radio"
                     name="shipping"
                     checked={shippingId === method.id}
-                    onChange={() => setShippingId(method.id)}
+                    onChange={() => {
+                      setShippingId(method.id)
+                      if (!isNationalShipping(method)) setShippingAddress('')
+                    }}
                   />
                   <span className="text-sm text-neutral-800">{shippingLabel(method)}</span>
                 </label>
               ))}
             </div>
+          </div>
+        ) : null}
+
+        {needsShippingAddress ? (
+          <div>
+            <label
+              className="block text-sm font-medium text-neutral-800 mb-1"
+              htmlFor="checkout-shipping-address"
+            >
+              Dirección de envío
+            </label>
+            <textarea
+              id="checkout-shipping-address"
+              rows={3}
+              className="w-full rounded-xl border border-neutral-200 px-3 py-2.5 text-sm resize-y min-h-[88px] focus:outline-none focus:ring-2 focus:ring-[var(--store-primary)]"
+              placeholder="Calle, número, colonia, ciudad, estado y código postal"
+              value={shippingAddress}
+              onChange={(e) => setShippingAddress(e.target.value)}
+            />
+            <p className="text-xs text-neutral-500 mt-1.5">
+              Necesitamos tu dirección completa para coordinar el envío nacional.
+            </p>
           </div>
         ) : null}
 
@@ -238,9 +270,11 @@ export function CheckoutForm({
           </div>
           {selectedShipping ? (
             <div className="flex flex-row items-center gap-2 text-sm py-1 text-neutral-700 min-w-0">
-              <span className="min-w-0 flex-1 truncate">Envío: {selectedShipping.name}</span>
+              <span className="min-w-0 flex-1 truncate">
+                Envío: {shippingDisplayName(selectedShipping)}
+              </span>
               <span className="shrink-0 whitespace-nowrap tabular-nums">
-                {shippingCost > 0 ? formatPrice(shippingCost) : 'Por cotizar'}
+                {shippingSummaryCost(selectedShipping)}
               </span>
             </div>
           ) : null}

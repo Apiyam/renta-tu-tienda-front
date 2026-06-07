@@ -16,6 +16,7 @@
     "@storefront-ui/react": "^4.0.1",
     "@storefront-ui/shared": "^3.1.0",
     "@supabase/supabase-js": "^2.106.2",
+    "@vercel/analytics": "^2.0.1",
     "@vercel/functions": "^3.6.2",
     "@vercel/node": "^5.8.12",
     "react": "^19.1.0",

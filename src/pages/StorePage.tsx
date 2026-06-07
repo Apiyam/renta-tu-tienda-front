@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { StoreLoaderBar } from '../components/store/StoreLoader'
 import { fetchCategories, fetchProducts, fetchSubcategories } from '../lib/api'
 import { useCart } from '../lib/cart'
@@ -12,6 +12,12 @@ import { StoreFilterFab } from '../components/store/StoreFilterFab'
 import { resolveHeaderLayout } from '../lib/headerConfig'
 import { FEATURED_CATEGORY_ID, isRealCategoryId } from '../lib/catalogFilters'
 import { loadCatalogListState, productDetailPath, saveCatalogListState } from '../lib/catalogNavigation'
+import {
+  catalogCategoryPath,
+  resolveCategoryIdFromSlug,
+  resolveCategorySeoLabel,
+  resolveSubcategoryIdFromSlug,
+} from '../lib/catalogSlugs'
 import { StoreFiltersDrawer } from '../components/store/StoreFiltersDrawer'
 import { ErrorAlert, LoadingState } from '../components/ui/StatusBlocks'
 import {
@@ -22,7 +28,7 @@ import {
 } from '../lib/sortProducts'
 import { useStoreShell } from '../lib/storeShell'
 import { StoreSeoHead } from '../components/store/StoreSeoHead'
-import { buildStoreCatalogSeo } from '../lib/seo'
+import { buildStoreCatalogSeo, buildStoreCategorySeo } from '../lib/seo'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 
 function resolveCatalogTitle(
@@ -57,14 +63,17 @@ export function StorePage() {
     setCatalogData,
     catalogSelection,
     setCatalogSelection,
-    selectCatalogCategory,
-    selectCatalogSubcategory,
     setCatalogSearch,
     setCatalogSort,
     clearCatalogFilters,
     showToast,
   } = useStoreShell()
   const navigate = useNavigate()
+  const location = useLocation()
+  const { categorySlug, subcategorySlug } = useParams<{
+    categorySlug?: string
+    subcategorySlug?: string
+  }>()
   const { addItem } = useCart()
   const isDesktop = useMediaQuery('(min-width: 768px)')
   const [loading, setLoading] = useState(true)
@@ -119,6 +128,35 @@ export function StorePage() {
     [allProducts],
   )
 
+  const goToCategory = useCallback(
+    (categoryId: number | null, subcategoryId: number | null = null) => {
+      if (!company) return
+      navigate(
+        catalogCategoryPath(company, categoryId, categories, subcategoryId, allSubcategories),
+      )
+    },
+    [company, categories, allSubcategories, navigate],
+  )
+
+  const handleCategorySelect = useCallback(
+    (categoryId: number | null) => {
+      goToCategory(categoryId, null)
+    },
+    [goToCategory],
+  )
+
+  const handleSubcategorySelect = useCallback(
+    (subcategoryId: number | null) => {
+      goToCategory(selectedCategoryId, subcategoryId)
+    },
+    [goToCategory, selectedCategoryId],
+  )
+
+  const handleClearFilters = useCallback(() => {
+    clearCatalogFilters()
+    if (company) navigate(`/${company}`)
+  }, [clearCatalogFilters, company, navigate])
+
   useEffect(() => {
     if (loading || !company || catalogRestoredRef.current) return
     const saved = loadCatalogListState(company)
@@ -127,24 +165,91 @@ export function StorePage() {
     catalogRestoredRef.current = true
     defaultCategoryAppliedRef.current = true
     setCatalogSelection({
-      categoryId: saved.categoryId,
-      subcategoryId: saved.subcategoryId,
       search: saved.search,
       sortBy: saved.sortBy,
     })
 
+    if (!categorySlug && saved.categoryId !== null) {
+      navigate(
+        catalogCategoryPath(
+          company,
+          saved.categoryId,
+          categories,
+          saved.subcategoryId,
+          allSubcategories,
+        ),
+        { replace: true },
+      )
+    }
+
     requestAnimationFrame(() => {
       window.scrollTo({ top: saved.scrollY, left: 0, behavior: 'instant' })
     })
-  }, [loading, company, setCatalogSelection])
+  }, [
+    loading,
+    company,
+    categorySlug,
+    categories,
+    allSubcategories,
+    navigate,
+    setCatalogSelection,
+  ])
 
   useEffect(() => {
-    if (loading || !company || catalogRestoredRef.current || defaultCategoryAppliedRef.current) return
-    defaultCategoryAppliedRef.current = true
-    if (hasFeaturedProducts) {
-      selectCatalogCategory(FEATURED_CATEGORY_ID)
+    if (loading || !company) return
+
+    if (!categorySlug) {
+      if (!defaultCategoryAppliedRef.current) {
+        if (catalogRestoredRef.current) return
+        defaultCategoryAppliedRef.current = true
+        if (hasFeaturedProducts) {
+          navigate(
+            catalogCategoryPath(company, FEATURED_CATEGORY_ID, categories, null, allSubcategories),
+            { replace: true },
+          )
+        }
+        return
+      }
+      setCatalogSelection({ categoryId: null, subcategoryId: null })
+      return
     }
-  }, [loading, company, hasFeaturedProducts, selectCatalogCategory])
+
+    const categoryId = resolveCategoryIdFromSlug(categorySlug, categories)
+    if (categoryId === undefined) {
+      showToast('Categoría no encontrada')
+      navigate(`/${company}`, { replace: true })
+      return
+    }
+
+    let subcategoryId: number | null = null
+    if (subcategorySlug && isRealCategoryId(categoryId)) {
+      const siblings = allSubcategories.filter((s) => s.category_id === categoryId)
+      const subId = resolveSubcategoryIdFromSlug(subcategorySlug, siblings)
+      if (subId === undefined) {
+        showToast('Subcategoría no encontrada')
+        navigate(
+          catalogCategoryPath(company, categoryId, categories, null, allSubcategories),
+          { replace: true },
+        )
+        return
+      }
+      subcategoryId = subId
+    }
+
+    defaultCategoryAppliedRef.current = true
+    setCatalogSelection({ categoryId, subcategoryId })
+  }, [
+    loading,
+    company,
+    categorySlug,
+    subcategorySlug,
+    categories,
+    allSubcategories,
+    hasFeaturedProducts,
+    navigate,
+    setCatalogSelection,
+    showToast,
+  ])
 
   const openProduct = (product: Product) => {
     if (!company) return
@@ -227,10 +332,30 @@ export function StorePage() {
   const catalogTitle = resolveCatalogTitle(search, selectedCategoryId, categories)
   const productCount = resolveProductCount(groupedSections, filteredProducts)
 
-  const seoConfig = useMemo(
-    () => (company && branding ? buildStoreCatalogSeo(company, branding) : null),
-    [company, branding],
-  )
+  const seoConfig = useMemo(() => {
+    if (!company || !branding) return null
+    if (categorySlug) {
+      const label = resolveCategorySeoLabel(
+        selectedCategoryId,
+        selectedSubcategoryId,
+        categories,
+        allSubcategories,
+      )
+      if (label) {
+        return buildStoreCategorySeo(company, branding, label, location.pathname)
+      }
+    }
+    return buildStoreCatalogSeo(company, branding)
+  }, [
+    company,
+    branding,
+    categorySlug,
+    selectedCategoryId,
+    selectedSubcategoryId,
+    categories,
+    allSubcategories,
+    location.pathname,
+  ])
 
   useEffect(() => {
     setCatalogHeader({
@@ -265,10 +390,10 @@ export function StorePage() {
     selectedCategoryId,
     selectedSubcategoryId,
     sortBy,
-    onCategorySelect: selectCatalogCategory,
-    onSubcategorySelect: selectCatalogSubcategory,
+    onCategorySelect: handleCategorySelect,
+    onSubcategorySelect: handleSubcategorySelect,
     onSortChange: setCatalogSort,
-    onClearFilters: clearCatalogFilters,
+    onClearFilters: handleClearFilters,
   }
 
   return (
@@ -292,13 +417,13 @@ export function StorePage() {
               categories={categories}
               selectedId={selectedCategoryId}
               hasFeaturedProducts={hasFeaturedProducts}
-              onSelect={selectCatalogCategory}
+              onSelect={handleCategorySelect}
             />
             {visibleSubcategories.length > 0 ? (
               <SubcategoryScroller
                 subcategories={visibleSubcategories}
                 selectedId={selectedSubcategoryId}
-                onSelect={selectCatalogSubcategory}
+                onSelect={handleSubcategorySelect}
               />
             ) : null}
           </div>
@@ -309,8 +434,8 @@ export function StorePage() {
             hasFeaturedProducts={hasFeaturedProducts}
             selectedCategoryId={selectedCategoryId}
             selectedSubcategoryId={selectedSubcategoryId}
-            onCategorySelect={selectCatalogCategory}
-            onSubcategorySelect={selectCatalogSubcategory}
+            onCategorySelect={handleCategorySelect}
+            onSubcategorySelect={handleSubcategorySelect}
           />
 
           <div className="hidden md:flex shrink-0 items-end justify-between gap-4 border-b border-neutral-100 px-6 py-3">

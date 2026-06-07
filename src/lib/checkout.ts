@@ -9,6 +9,7 @@ export interface CheckoutPayload {
   customerWhatsapp: string
   paymentMethod: PaymentMethod
   shippingMethod: ShippingMethod
+  shippingAddress?: string
   items: CartItem[]
   subtotal: number
   shippingCost: number
@@ -50,24 +51,30 @@ export function buildWhatsAppOrderMessage(payload: CheckoutPayload): string {
 
   const hasPricedItems = !payload.items.every((i) => i.product.hide_price)
 
+  const shippingName = shippingDisplayName(payload.shippingMethod)
+
   if (hasPricedItems) {
     lines.push(`*Subtotal productos:* ${formatPrice(payload.subtotal)}`)
     if (payload.shippingCost > 0) {
       lines.push(
-        `*Envio (${payload.shippingMethod.name}):* +${formatPrice(payload.shippingCost)}`,
+        `*Envio (${shippingName}):* +${formatPrice(payload.shippingCost)}`,
       )
     } else {
-      lines.push(`*Envio:* ${payload.shippingMethod.name}`)
+      lines.push(`*Envio:* ${shippingName}`)
     }
     lines.push(`*Total:* ${formatPrice(payload.totalPrice)}`)
   } else {
-    lines.push(`*Envio:* ${payload.shippingMethod.name}`)
+    lines.push(`*Envio:* ${shippingName}`)
     if (payload.shippingCost > 0) {
       lines.push(`*Costo de envio:* ${formatPrice(payload.shippingCost)}`)
     }
   }
 
   lines.push(`*Pago:* ${payload.paymentMethod.label}`)
+
+  if (payload.shippingAddress?.trim()) {
+    lines.push(`*Direccion de envio:* ${payload.shippingAddress.trim()}`)
+  }
 
   if (
     payload.paymentMethod.method_type === 'mercadopago_link' &&
@@ -105,11 +112,12 @@ export async function registerSale(payload: CheckoutPayload): Promise<number | n
       customer_whatsapp: payload.customerWhatsapp.trim(),
       payment_method_type: payload.paymentMethod.method_type,
       payment_method_label: payload.paymentMethod.label,
-      shipping_method_name: payload.shippingMethod.name,
+      shipping_method_name: shippingDisplayName(payload.shippingMethod),
       status: 'pending',
       subtotal: payload.subtotal,
       shipping_cost: payload.shippingCost,
       total: payload.totalPrice,
+      notes: payload.shippingAddress?.trim() || null,
     })
     .select('id')
     .single()
@@ -143,11 +151,37 @@ export function defaultShippingMethod(methods: ShippingMethod[]): ShippingMethod
   return methods.find((m) => m.is_default) ?? methods[0]
 }
 
+const NATIONAL_SHIPPING_NAMES = new Set([
+  'por cotizar',
+  'cotizar',
+  'envío nacional',
+  'envio nacional',
+])
+
+export function isNationalShipping(method: ShippingMethod): boolean {
+  const normalized = method.name.trim().toLowerCase()
+  return method.price === 0 && (
+    NATIONAL_SHIPPING_NAMES.has(normalized) || normalized.includes('cotizar')
+  )
+}
+
+export function shippingDisplayName(method: ShippingMethod): string {
+  if (isNationalShipping(method)) return 'Envío nacional'
+  return method.name
+}
+
 export function shippingLabel(method: ShippingMethod): string {
+  if (isNationalShipping(method)) return 'Envío nacional'
   if (method.price > 0) {
     return `${method.name} (+${formatPrice(method.price)})`
   }
   return method.name
+}
+
+export function shippingSummaryCost(method: ShippingMethod): string {
+  if (method.price > 0) return formatPrice(method.price)
+  if (isNationalShipping(method)) return 'Por confirmar'
+  return 'Incluido'
 }
 
 export type { PaymentMethodType }

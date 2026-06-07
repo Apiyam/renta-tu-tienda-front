@@ -86,7 +86,9 @@ export function StoreSidebar() {
   const contactPath = `${base}/contacto`
   const cartPath = `${base}/carrito`
   const isCatalog =
-    location.pathname === catalogPath || location.pathname.startsWith(`${catalogPath}/producto/`)
+    location.pathname === catalogPath ||
+    location.pathname.startsWith(`${catalogPath}/producto/`) ||
+    location.pathname.startsWith(`${catalogPath}/categoria/`)
   const isContact = location.pathname === contactPath
   const isCart = location.pathname === cartPath || location.pathname.startsWith(`${cartPath}/`)
   const cartBadge = formatCartBadge(totalItems)
@@ -184,7 +186,7 @@ export function StoreSidebar() {
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm font-medium text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-50"
               onClick={() => {
                 clearCatalogFilters()
-                goCatalog()
+                navigate(catalogPath)
               }}
             >
               <SfIconDelete className="text-neutral-500" />
