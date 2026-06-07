@@ -95,7 +95,7 @@ export function StoreProductPage() {
   }
 
   return (
-    <>
+    <div className="md:h-full md:overflow-y-auto">
       <StoreSeoHead config={seoConfig} />
       {backBar}
 
@@ -118,6 +118,6 @@ export function StoreProductPage() {
           }}
         />
       ) : null}
-    </>
+    </div>
   )
 }

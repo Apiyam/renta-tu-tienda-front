@@ -12,7 +12,6 @@ import { StoreHeaderShareButton } from './StoreHeaderShareButton'
 interface StoreHeaderProps {
   storeName: string
   tagline?: string | null
-  storeDescription?: string | null
   logo?: string | null
   theme?: StoreThemeConfig
   companySlug?: string
@@ -56,7 +55,6 @@ function StoreSearchField({
 export function StoreHeader({
   storeName,
   tagline,
-  storeDescription,
   logo,
   theme,
   companySlug,
@@ -140,7 +138,6 @@ export function StoreHeader({
       <StoreHeaderShareButton
         companySlug={companySlug}
         storeName={storeName}
-        storeDescription={storeDescription}
         primaryColor={theme?.primaryColor}
         iconColor={theme?.tertiaryFontColor}
       />
@@ -166,10 +163,10 @@ export function StoreHeader({
   )
 
   return (
-    <div className="sticky top-0 z-20 shadow-lg store-header-wrap">
+    <div className="sticky top-0 z-20 shadow-lg store-header-wrap shrink-0 md:static md:shadow-none">
       <header className="store-header flex flex-col" style={headerStyle}>
         <div
-          className={`px-4 flex flex-col justify-center ${fixedHeight ? 'py-0' : 'pt-3 pb-1'}`}
+          className={`px-4 md:px-6 flex flex-col justify-center ${fixedHeight ? 'py-0' : 'pt-3 pb-1 md:pt-4'}`}
           style={
             fixedHeight
               ? { minHeight: fixedHeight, height: fixedHeight }
@@ -198,7 +195,7 @@ export function StoreHeader({
         </div>
 
         {(showInlineSearch || (showIconSearch && searchExpanded) || showBarFilters) ? (
-          <div className="px-4 pb-3">
+          <div className="px-4 md:px-6 pb-3">
             {showInlineSearch ? (
               <StoreSearchField value={search} onChange={onSearchChange!} className="mt-0" />
             ) : null}
@@ -238,7 +235,7 @@ export function StoreHeader({
       </header>
 
       {showBelowSearch ? (
-        <div className="bg-white/98 border-b border-neutral-200/80 px-4 py-2 shadow-sm">
+        <div className="bg-white/98 border-b border-neutral-200/80 px-4 md:px-6 py-2 shadow-sm">
           <StoreSearchField value={search} onChange={onSearchChange!} className="mt-0" />
         </div>
       ) : null}

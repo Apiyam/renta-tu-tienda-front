@@ -80,13 +80,13 @@ export function StoreContactPage() {
   const wa = contact?.whatsapp ? whatsappUrl(contact.whatsapp) : ''
 
   return (
-    <>
+    <div className="md:h-full md:overflow-y-auto">
       <StoreSeoHead config={seoConfig} />
       {error ? <ErrorAlert message={error} onRetry={loadData} /> : null}
 
       {!error && contact ? (
-        <div className="px-4 py-4 pb-2 space-y-4">
-          <section className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
+        <div className="px-4 py-4 pb-2 space-y-4 md:px-6 md:py-6 md:grid md:grid-cols-2 md:gap-4 md:space-y-0 md:items-start">
+          <section className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden md:col-span-2">
             <div className="px-4 py-5 text-center bg-white">
               <div className="mx-auto w-20 h-20 rounded-2xl overflow-hidden bg-neutral-100 border border-neutral-200 mb-3">
                 <ProductImage
@@ -236,6 +236,6 @@ export function StoreContactPage() {
           ) : null}
         </div>
       ) : null}
-    </>
+    </div>
   )
 }

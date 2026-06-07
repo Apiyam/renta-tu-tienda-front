@@ -17,11 +17,11 @@ export function CategoryScroller({
   onSelect,
 }: CategoryScrollerProps) {
   return (
-    <section className="bg-white border-b border-neutral-100">
-      <p className="px-4 pt-2 typography-text-xs font-semibold text-neutral-500 uppercase tracking-wide">
+    <section className="bg-white border-b border-neutral-100 md:hidden">
+      <p className="px-4 md:px-6 pt-2 typography-text-xs font-semibold text-neutral-500 uppercase tracking-wide">
         Categorías
       </p>
-      <section className="flex items-center gap-2 overflow-x-auto scrollbar-hide px-4 py-3">
+      <section className="flex items-center gap-2 overflow-x-auto scrollbar-hide px-4 md:px-6 py-3">
         {hasFeaturedProducts ? (
           <SfChip
             size="sm"

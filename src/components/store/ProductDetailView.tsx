@@ -6,7 +6,8 @@ import {
   SfIconRemove,
   SfIconAdd,
   SfIconShoppingCart,
-  SfIconPackage,
+  SfIconCheckCircle,
+  SfIconBlock,
   SfBadge,
 } from '@storefront-ui/react'
 import type { Product } from '../../lib/types'
@@ -40,13 +41,15 @@ export function ProductDetailView({ product, storeLogo, onAdd }: ProductDetailVi
   }
 
   return (
-    <article className="bg-white">
-      <ProductImageGallery key={product.id} images={galleryImages} logo={storeLogo} alt={product.name} />
+    <article className="bg-white md:grid md:grid-cols-2 md:items-start md:gap-0">
+      <div className="md:sticky md:top-24 md:self-start">
+        <ProductImageGallery key={product.id} images={galleryImages} logo={storeLogo} alt={product.name} />
+      </div>
 
-      <section className="p-4">
+      <section className="p-4 md:p-8 md:max-w-xl">
         {product.featured ? <SfBadge content="Destacado" className="mb-2 store-badge !text-white" /> : null}
-        <h1 className="font-display text-xl font-semibold text-neutral-900">{product.name}</h1>
-        <p className="font-display text-2xl font-semibold store-price mt-3">
+        <h1 className="font-display text-xl md:text-2xl font-semibold text-neutral-900">{product.name}</h1>
+        <p className="font-display text-2xl md:text-3xl font-semibold store-price mt-3">
           {product.hide_price ? 'Precio a consultar' : formatPrice(product.price)}
         </p>
 
@@ -95,14 +98,41 @@ export function ProductDetailView({ product, storeLogo, onAdd }: ProductDetailVi
           </p>
         )}
 
-        <section className="flex items-start gap-2 mt-3 text-neutral-600">
-          <SfIconPackage size="sm" className="shrink-0 mt-0.5" />
-          <p className="typography-text-xs">
-            {product.is_unlimited_stock
-              ? 'Disponible'
-              : inStock
-                ? `${product.stock} unidades disponibles`
-                : 'Sin existencias'}
+        <section
+          className={`flex items-center gap-3 mt-3 rounded-xl border px-3 py-2.5 ${
+            product.is_unlimited_stock || inStock
+              ? 'border-emerald-200/90 bg-emerald-50/90 text-emerald-950'
+              : 'border-neutral-200 bg-neutral-50 text-neutral-600'
+          }`}
+        >
+          <span
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full shadow-sm ${
+              product.is_unlimited_stock || inStock
+                ? 'bg-emerald-500 text-white'
+                : 'bg-neutral-400 text-white'
+            }`}
+            aria-hidden
+          >
+            {product.is_unlimited_stock || inStock ? (
+              <SfIconCheckCircle size="base" />
+            ) : (
+              <SfIconBlock size="base" />
+            )}
+          </span>
+          <p className="text-sm leading-snug">
+            {product.is_unlimited_stock ? (
+              <>
+                <span className="font-bold">Disponible</span>
+                <span className="text-emerald-800/80"> — stock ilimitado</span>
+              </>
+            ) : inStock ? (
+              <>
+                <span className="font-bold">{product.stock} unidades</span>
+                <span className="text-emerald-800/80"> disponibles</span>
+              </>
+            ) : (
+              <span className="font-bold">Sin existencias</span>
+            )}
           </p>
         </section>
 

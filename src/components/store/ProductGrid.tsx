@@ -28,42 +28,48 @@ function ProductCard({
 
   return (
     <article
-      className={`flex flex-col h-full bg-white rounded-2xl border border-neutral-200 overflow-hidden shadow-sm transition-shadow ${
-        inStock ? 'hover:shadow-md' : 'opacity-90'
+      className={`group/card flex h-full flex-col overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-sm transition-all duration-200 ${
+        inStock ? 'hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-md' : 'opacity-90'
       }`}
     >
       <button
         type="button"
-        className="flex flex-col flex-1 min-h-0 w-full text-left"
+        className="flex min-h-0 w-full flex-1 flex-col text-left"
         onClick={() => onOpen(product)}
       >
-        <div className="relative aspect-square bg-neutral-100 overflow-hidden shrink-0">
-          <ProductImage src={product.image_base64} logo={storeLogo} alt={product.name} />
+        <div className="relative aspect-square shrink-0 overflow-hidden bg-neutral-100">
+          <ProductImage
+            src={product.image_base64}
+            logo={storeLogo}
+            alt={product.name}
+            className="transition-transform duration-300 group-hover/card:scale-[1.03]"
+          />
+          {product.featured ? (
+            <span className="absolute left-2 top-2 rounded-full bg-[var(--store-primary)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">
+              Top
+            </span>
+          ) : null}
         </div>
-        <div className="flex flex-1 flex-col p-3 pb-2">
-          <p className="line-clamp-2 typography-text-sm font-bold text-neutral-900">{product.name}</p>
-          <p className="font-bold typography-text-base store-price mt-1">
+        <div className="flex flex-1 flex-col p-3 pb-2 md:p-3.5">
+          <p className="line-clamp-2 text-sm font-semibold leading-snug text-neutral-900 md:text-[0.9375rem]">
+            {product.name}
+          </p>
+          <p className="mt-1.5 font-display text-base font-bold store-price md:text-lg">
             {product.hide_price ? 'Precio a consultar' : formatPrice(product.price)}
           </p>
-          <p
-            className="typography-text-xs mt-1 text-[#1644ad]"
-            style={{
-              color: '#1644ad',
-              fontWeight: 'bold',
-              background: '#f1f1f1',
-              padding: '3px 10px',
-              borderRadius: '5px',
-            }}
-          >
+          <p className="mt-2 inline-flex w-fit items-center rounded-md bg-neutral-100 px-2 py-1 text-[11px] font-semibold text-[#1644ad] md:hidden">
             Toca para ver detalles
+          </p>
+          <p className="mt-2 hidden text-xs font-medium text-neutral-500 transition-colors group-hover/card:text-[var(--store-primary)] md:block">
+            Ver detalles →
           </p>
         </div>
       </button>
-      <div className="shrink-0 px-3 pb-3 pt-0">
+      <div className="shrink-0 px-3 pb-3 pt-0 md:px-3.5 md:pb-3.5">
         {inStock ? (
           <SfButton
             size="sm"
-            className="w-full store-btn-cart"
+            className="w-full store-btn-cart md:h-10"
             slotPrefix={<SfIconShoppingCart size="sm" />}
             onClick={() => onAdd(product)}
           >
@@ -71,7 +77,7 @@ function ProductCard({
           </SfButton>
         ) : (
           <p
-            className="w-full text-center typography-text-xs font-medium text-neutral-500 py-2.5 rounded-lg bg-neutral-100 border border-neutral-200"
+            className="w-full rounded-lg border border-neutral-200 bg-neutral-100 py-2.5 text-center text-xs font-medium text-neutral-500 md:py-3"
             aria-disabled
           >
             Agotado
@@ -89,7 +95,7 @@ function ProductGridItems({
   onOpen,
 }: Omit<ProductGridProps, 'groupedSections'>) {
   return (
-    <div className="grid grid-cols-2 gap-3 px-4 pb-4 pt-4">
+    <div className="store-product-grid px-4 pb-6 pt-4 md:px-6 md:pb-8 md:pt-5">
       {products.map((product) => (
         <ProductCard
           key={product.id}
@@ -112,13 +118,19 @@ export function ProductGrid({
 }: ProductGridProps) {
   if (groupedSections?.length) {
     return (
-      <div className="pb-4">
+      <div className="pb-4 md:pb-6">
         {groupedSections.map((section) => (
-          <section key={section.title}>
-            <h2 className="px-4 pt-4 pb-2 typography-text-base font-semibold text-neutral-800">
-              {section.title}
-            </h2>
-            <div className="grid grid-cols-2 gap-3 px-4 pb-2">
+          <section key={section.title} className="md:mb-2">
+            <div className="flex items-center gap-3 px-4 pb-3 pt-5 md:px-6 md:pt-6">
+              <h2 className="font-display text-base font-semibold text-neutral-900 md:text-lg">
+                {section.title}
+              </h2>
+              <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-neutral-500">
+                {section.products.length}
+              </span>
+              <div className="h-px flex-1 bg-neutral-200/80" aria-hidden />
+            </div>
+            <div className="store-product-grid px-4 pb-2 md:px-6">
               {section.products.map((product) => (
                 <ProductCard
                   key={product.id}
@@ -137,8 +149,12 @@ export function ProductGrid({
 
   if (products.length === 0) {
     return (
-      <div className="px-4 py-12 text-center text-neutral-500 typography-text-sm">
-        No hay productos en esta categoría.
+      <div className="flex flex-col items-center justify-center px-4 py-16 text-center md:py-24">
+        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-neutral-100 text-2xl">
+          🔍
+        </div>
+        <p className="text-sm font-medium text-neutral-700">No hay productos en esta categoría</p>
+        <p className="mt-1 text-sm text-neutral-500">Prueba otra categoría o ajusta la búsqueda</p>
       </div>
     )
   }
@@ -164,13 +180,13 @@ export function FeaturedSlider({ products, storeLogo, onOpen }: FeaturedSliderPr
 
   return (
     <section className="py-4">
-      <h2 className="px-4 typography-text-base font-semibold text-neutral-800 mb-3">Destacados</h2>
-      <div className="flex gap-3 overflow-x-auto scrollbar-hide px-4">
+      <h2 className="px-4 typography-text-base font-semibold text-neutral-800 mb-3 md:px-6">Destacados</h2>
+      <div className="flex gap-3 overflow-x-auto scrollbar-hide px-4 md:px-6">
         {products.map((product) => (
           <button
             key={product.id}
             type="button"
-            className="min-w-[160px] max-w-[160px] bg-white rounded-2xl border border-neutral-200 overflow-hidden shadow-sm text-left"
+            className="min-w-[160px] max-w-[160px] bg-white rounded-2xl border border-neutral-200 overflow-hidden shadow-sm text-left md:min-w-[180px] md:max-w-[180px]"
             onClick={() => onOpen(product)}
           >
             <div className="aspect-[4/3] bg-neutral-100 overflow-hidden">

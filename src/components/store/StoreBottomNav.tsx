@@ -48,9 +48,9 @@ export function StoreBottomNav({
   const itemCount = 2 + (onCartClick ? 1 : 0) + (wa ? 1 : 0)
 
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-20 bg-white border-t border-neutral-200 pb-[env(safe-area-inset-bottom)]">
+    <nav className="fixed bottom-0 inset-x-0 z-20 bg-white border-t border-neutral-200 pb-[env(safe-area-inset-bottom)] md:hidden">
       <div
-        className="grid items-center h-16 max-w-lg mx-auto px-2"
+        className="grid items-center h-16 max-w-lg md:max-w-none lg:max-w-7xl mx-auto px-2 md:px-6"
         style={{ gridTemplateColumns: `repeat(${itemCount}, minmax(0, 1fr))` }}
       >
         <Link to={catalogPath} className={navItemClass}>

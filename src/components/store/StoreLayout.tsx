@@ -3,6 +3,7 @@ import { Outlet, useParams } from 'react-router-dom'
 import { StoreLoaderBar } from './StoreLoader'
 import { StoreHeader } from './StoreHeader'
 import { StoreBottomNav } from './StoreBottomNav'
+import { StoreSidebar } from './StoreSidebar'
 import { CartDrawer } from './CartDrawer'
 import { CheckoutModal } from './CheckoutModal'
 import { StoreToast } from './StoreToast'
@@ -12,6 +13,10 @@ import { applyStoreTheme } from '../../lib/theme'
 import type { StoreBranding } from '../../lib/storeCatalog'
 import type { PaymentMethod, ShippingMethod } from '../../lib/types'
 import { StoreShellProvider, useStoreShell } from '../../lib/storeShell'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
+
+const STORE_SHELL_CLASS =
+  'store-shell w-full max-w-lg mx-auto shadow-xl md:max-w-none md:w-full lg:max-w-7xl md:shadow-2xl md:border-x md:border-neutral-200/80'
 
 function StoreLayoutFrame() {
   const {
@@ -28,63 +33,80 @@ function StoreLayoutFrame() {
     toastMessage,
     dismissToast,
   } = useStoreShell()
+  const isDesktop = useMediaQuery('(min-width: 768px)')
 
   if (brandingLoading) {
     return (
-      <section className="min-h-dvh flex flex-col store-page-bg max-w-lg mx-auto shadow-xl">
-        <StoreLoaderBar />
-        <LoadingState label="Cargando tienda..." />
-      </section>
+      <div className="min-h-dvh md:bg-neutral-200">
+        <section className={`min-h-dvh flex flex-col store-page-bg ${STORE_SHELL_CLASS}`}>
+          <StoreLoaderBar />
+          <LoadingState label="Cargando tienda..." />
+        </section>
+      </div>
     )
   }
 
   return (
-    <section className="min-h-dvh flex flex-col store-page-bg max-w-lg mx-auto shadow-xl pb-24">
-      <StoreHeader
-        storeName={branding?.store_name || company || 'Tienda'}
-        tagline={branding?.tagline}
-        storeDescription={branding?.description}
-        logo={branding?.logo}
-        theme={branding?.theme}
-        companySlug={company}
-        search={catalogHeader?.search}
-        onSearchChange={catalogHeader?.onSearchChange}
-        showFilterButton={catalogHeader?.showFilterButton}
-        filterActiveCount={catalogHeader?.filterActiveCount}
-        onFilterClick={catalogHeader?.onFilterClick}
-      />
+    <div className="min-h-dvh md:bg-neutral-200">
+      <section className={`min-h-dvh md:h-dvh md:max-h-dvh md:overflow-hidden flex flex-col md:flex-row store-page-bg ${STORE_SHELL_CLASS} pb-24 md:pb-0`}>
+        <StoreSidebar />
 
-      <Outlet />
+        <div className="flex min-w-0 flex-1 flex-col min-h-0 md:h-dvh md:overflow-hidden">
+          <StoreHeader
+            storeName={branding?.store_name || company || 'Tienda'}
+            tagline={branding?.tagline}
+            logo={branding?.logo}
+            theme={branding?.theme}
+            companySlug={company}
+            search={catalogHeader?.search}
+            onSearchChange={catalogHeader?.onSearchChange}
+            showFilterButton={catalogHeader?.showFilterButton}
+            filterActiveCount={catalogHeader?.filterActiveCount}
+            onFilterClick={catalogHeader?.onFilterClick}
+          />
 
-      <StoreBottomNav
-        companySlug={company}
-        whatsapp={branding?.whatsapp}
-        showWhatsApp={branding?.theme?.showWhatsAppNav}
-        onCartClick={() => setCartOpen(true)}
-      />
+          <main className="flex-1 min-h-0 flex flex-col md:overflow-hidden">
+            <Outlet />
+          </main>
+
+          <StoreBottomNav
+            companySlug={company}
+            whatsapp={branding?.whatsapp}
+            showWhatsApp={branding?.theme?.showWhatsAppNav}
+            onCartClick={() => {
+              if (isDesktop) return
+              setCartOpen(true)
+            }}
+          />
+        </div>
 
       <StoreToast message={toastMessage} onDismiss={dismissToast} />
 
-      <CartDrawer
-        open={cartOpen}
-        storeLogo={branding?.logo}
-        onClose={() => setCartOpen(false)}
-        onCheckout={() => {
-          setCartOpen(false)
-          setCheckoutOpen(true)
-        }}
-      />
-      <CheckoutModal
-        open={checkoutOpen}
-        onClose={() => setCheckoutOpen(false)}
-        storeName={branding?.store_name || company || 'Tienda'}
-        businessId={branding?.id || 0}
-        businessWhatsapp={branding?.whatsapp ?? null}
-        paymentMethods={paymentMethods}
-        shippingMethods={shippingMethods}
-        onSuccess={() => setCheckoutOpen(false)}
-      />
-    </section>
+      {!isDesktop ? (
+        <>
+          <CartDrawer
+            open={cartOpen}
+            storeLogo={branding?.logo}
+            onClose={() => setCartOpen(false)}
+            onCheckout={() => {
+              setCartOpen(false)
+              setCheckoutOpen(true)
+            }}
+          />
+          <CheckoutModal
+            open={checkoutOpen}
+            onClose={() => setCheckoutOpen(false)}
+            storeName={branding?.store_name || company || 'Tienda'}
+            businessId={branding?.id || 0}
+            businessWhatsapp={branding?.whatsapp ?? null}
+            paymentMethods={paymentMethods}
+            shippingMethods={shippingMethods}
+            onSuccess={() => setCheckoutOpen(false)}
+          />
+        </>
+      ) : null}
+      </section>
+    </div>
   )
 }
 

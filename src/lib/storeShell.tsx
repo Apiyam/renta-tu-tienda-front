@@ -6,8 +6,9 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import type { PaymentMethod, ShippingMethod } from './types'
+import type { Category, PaymentMethod, ShippingMethod, Subcategory } from './types'
 import type { StoreBranding } from './storeCatalog'
+import type { ProductSort } from './sortProducts'
 
 export type StoreCatalogHeaderConfig = {
   search: string
@@ -15,6 +16,26 @@ export type StoreCatalogHeaderConfig = {
   showFilterButton?: boolean
   filterActiveCount?: number
   onFilterClick?: () => void
+}
+
+export type StoreCatalogData = {
+  categories: Category[]
+  allSubcategories: Subcategory[]
+  hasFeaturedProducts: boolean
+}
+
+export type StoreCatalogSelection = {
+  categoryId: number | null
+  subcategoryId: number | null
+  sortBy: ProductSort
+  search: string
+}
+
+const DEFAULT_CATALOG_SELECTION: StoreCatalogSelection = {
+  categoryId: null,
+  subcategoryId: null,
+  sortBy: 'default',
+  search: '',
 }
 
 type StoreShellContextValue = {
@@ -25,6 +46,15 @@ type StoreShellContextValue = {
   reloadBranding: () => Promise<void>
   catalogHeader: StoreCatalogHeaderConfig | null
   setCatalogHeader: (config: StoreCatalogHeaderConfig | null) => void
+  catalogData: StoreCatalogData | null
+  setCatalogData: (data: StoreCatalogData | null) => void
+  catalogSelection: StoreCatalogSelection
+  setCatalogSelection: (patch: Partial<StoreCatalogSelection>) => void
+  selectCatalogCategory: (categoryId: number | null) => void
+  selectCatalogSubcategory: (subcategoryId: number | null) => void
+  setCatalogSearch: (search: string) => void
+  setCatalogSort: (sortBy: ProductSort) => void
+  clearCatalogFilters: () => void
   cartOpen: boolean
   setCartOpen: (open: boolean) => void
   checkoutOpen: boolean
@@ -58,9 +88,45 @@ export function StoreShellProvider({
   children: ReactNode
 }) {
   const [catalogHeader, setCatalogHeader] = useState<StoreCatalogHeaderConfig | null>(null)
+  const [catalogData, setCatalogData] = useState<StoreCatalogData | null>(null)
+  const [catalogSelection, setCatalogSelectionState] =
+    useState<StoreCatalogSelection>(DEFAULT_CATALOG_SELECTION)
   const [cartOpen, setCartOpen] = useState(false)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
+
+  const setCatalogSelection = useCallback((patch: Partial<StoreCatalogSelection>) => {
+    setCatalogSelectionState((prev) => ({ ...prev, ...patch }))
+  }, [])
+
+  const selectCatalogCategory = useCallback((categoryId: number | null) => {
+    setCatalogSelectionState((prev) => ({
+      ...prev,
+      categoryId,
+      subcategoryId: null,
+    }))
+  }, [])
+
+  const selectCatalogSubcategory = useCallback((subcategoryId: number | null) => {
+    setCatalogSelectionState((prev) => ({ ...prev, subcategoryId }))
+  }, [])
+
+  const setCatalogSearch = useCallback((search: string) => {
+    setCatalogSelectionState((prev) => ({ ...prev, search }))
+  }, [])
+
+  const setCatalogSort = useCallback((sortBy: ProductSort) => {
+    setCatalogSelectionState((prev) => ({ ...prev, sortBy }))
+  }, [])
+
+  const clearCatalogFilters = useCallback(() => {
+    setCatalogSelectionState((prev) => ({
+      ...prev,
+      categoryId: null,
+      subcategoryId: null,
+      sortBy: 'default',
+    }))
+  }, [])
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message)
@@ -79,6 +145,15 @@ export function StoreShellProvider({
       reloadBranding,
       catalogHeader,
       setCatalogHeader,
+      catalogData,
+      setCatalogData,
+      catalogSelection,
+      setCatalogSelection,
+      selectCatalogCategory,
+      selectCatalogSubcategory,
+      setCatalogSearch,
+      setCatalogSort,
+      clearCatalogFilters,
       cartOpen,
       setCartOpen,
       checkoutOpen,
@@ -96,6 +171,14 @@ export function StoreShellProvider({
       brandingError,
       reloadBranding,
       catalogHeader,
+      catalogData,
+      catalogSelection,
+      setCatalogSelection,
+      selectCatalogCategory,
+      selectCatalogSubcategory,
+      setCatalogSearch,
+      setCatalogSort,
+      clearCatalogFilters,
       cartOpen,
       checkoutOpen,
       paymentMethods,

@@ -1,3 +1,8 @@
+export function buildStoreShareMessage(storeName: string, url: string): string {
+  const name = storeName.trim() || 'mi tienda'
+  return `¡Compra aquí! Mira el catálogo de ${name} aquí: ${url}`
+}
+
 export async function copyToClipboard(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
@@ -48,6 +53,6 @@ export async function shareOrCopyUrl(options: {
     }
   }
 
-  const copied = await copyToClipboard(options.url)
+  const copied = await copyToClipboard(`${options.text}`.trim())
   return copied ? 'copied' : 'failed'
 }

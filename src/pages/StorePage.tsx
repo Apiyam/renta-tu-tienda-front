@@ -6,6 +6,7 @@ import { useCart } from '../lib/cart'
 import type { Category, Product, Subcategory } from '../lib/types'
 import { CategoryScroller } from '../components/store/CategoryScroller'
 import { SubcategoryScroller } from '../components/store/SubcategoryScroller'
+import { StoreCatalogCategoryNav } from '../components/store/StoreCatalogCategoryNav'
 import { ProductGrid } from '../components/store/ProductGrid'
 import { StoreFilterFab } from '../components/store/StoreFilterFab'
 import { resolveHeaderLayout } from '../lib/headerConfig'
@@ -13,29 +14,72 @@ import { FEATURED_CATEGORY_ID, isRealCategoryId } from '../lib/catalogFilters'
 import { loadCatalogListState, productDetailPath, saveCatalogListState } from '../lib/catalogNavigation'
 import { StoreFiltersDrawer } from '../components/store/StoreFiltersDrawer'
 import { ErrorAlert, LoadingState } from '../components/ui/StatusBlocks'
-import { countActiveFilters, groupProductsByCategory, sortProducts, type ProductSort } from '../lib/sortProducts'
+import {
+  countActiveFilters,
+  groupProductsByCategory,
+  sortProducts,
+  type ProductCategorySection,
+} from '../lib/sortProducts'
 import { useStoreShell } from '../lib/storeShell'
 import { StoreSeoHead } from '../components/store/StoreSeoHead'
 import { buildStoreCatalogSeo } from '../lib/seo'
+import { useMediaQuery } from '../hooks/useMediaQuery'
+
+function resolveCatalogTitle(
+  search: string,
+  selectedCategoryId: number | null,
+  categories: Category[],
+): string {
+  const q = search.trim()
+  if (q) return `Resultados para «${q}»`
+  if (selectedCategoryId === FEATURED_CATEGORY_ID) return 'Destacados'
+  if (isRealCategoryId(selectedCategoryId)) {
+    return categories.find((c) => c.id === selectedCategoryId)?.name ?? 'Catálogo'
+  }
+  return 'Todos los productos'
+}
+
+function resolveProductCount(
+  groupedSections: ProductCategorySection[] | undefined,
+  products: Product[],
+): number {
+  if (groupedSections?.length) {
+    return groupedSections.reduce((sum, section) => sum + section.products.length, 0)
+  }
+  return products.length
+}
 
 export function StorePage() {
-  const { company, branding, setCatalogHeader, showToast } = useStoreShell()
+  const {
+    company,
+    branding,
+    setCatalogHeader,
+    setCatalogData,
+    catalogSelection,
+    setCatalogSelection,
+    selectCatalogCategory,
+    selectCatalogSubcategory,
+    setCatalogSearch,
+    setCatalogSort,
+    clearCatalogFilters,
+    showToast,
+  } = useStoreShell()
   const navigate = useNavigate()
   const { addItem } = useCart()
+  const isDesktop = useMediaQuery('(min-width: 768px)')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [categories, setCategories] = useState<Category[]>([])
   const [allSubcategories, setAllSubcategories] = useState<Subcategory[]>([])
   const [allProducts, setAllProducts] = useState<Product[]>([])
-  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null)
-  const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<number | null>(null)
-  const [search, setSearch] = useState('')
-  const [sortBy, setSortBy] = useState<ProductSort>('default')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [filtersInView, setFiltersInView] = useState(true)
   const filtersAnchorRef = useRef<HTMLDivElement>(null)
   const catalogRestoredRef = useRef(false)
   const defaultCategoryAppliedRef = useRef(false)
+
+  const { categoryId: selectedCategoryId, subcategoryId: selectedSubcategoryId, sortBy, search } =
+    catalogSelection
 
   const loadData = useCallback(async () => {
     if (!company) {
@@ -54,12 +98,17 @@ export function StorePage() {
       setCategories(cats)
       setAllSubcategories(subs)
       setAllProducts(products)
+      setCatalogData({
+        categories: cats,
+        allSubcategories: subs,
+        hasFeaturedProducts: products.some((p) => p.featured),
+      })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al cargar la tienda')
     } finally {
       setLoading(false)
     }
-  }, [company])
+  }, [company, setCatalogData])
 
   useEffect(() => {
     loadData()
@@ -77,27 +126,25 @@ export function StorePage() {
 
     catalogRestoredRef.current = true
     defaultCategoryAppliedRef.current = true
-    setSelectedCategoryId(saved.categoryId)
-    setSelectedSubcategoryId(saved.subcategoryId)
-    setSearch(saved.search)
-    setSortBy(saved.sortBy)
+    setCatalogSelection({
+      categoryId: saved.categoryId,
+      subcategoryId: saved.subcategoryId,
+      search: saved.search,
+      sortBy: saved.sortBy,
+    })
 
     requestAnimationFrame(() => {
       window.scrollTo({ top: saved.scrollY, left: 0, behavior: 'instant' })
     })
-  }, [loading, company])
+  }, [loading, company, setCatalogSelection])
 
   useEffect(() => {
     if (loading || !company || catalogRestoredRef.current || defaultCategoryAppliedRef.current) return
     defaultCategoryAppliedRef.current = true
     if (hasFeaturedProducts) {
-      setSelectedCategoryId(FEATURED_CATEGORY_ID)
+      selectCatalogCategory(FEATURED_CATEGORY_ID)
     }
-  }, [loading, company, hasFeaturedProducts])
-
-  useEffect(() => {
-    setSelectedSubcategoryId(null)
-  }, [selectedCategoryId])
+  }, [loading, company, hasFeaturedProducts, selectCatalogCategory])
 
   const openProduct = (product: Product) => {
     if (!company) return
@@ -116,15 +163,9 @@ export function StorePage() {
     showToast('Producto añadido al carrito')
   }
 
-  const clearFilters = () => {
-    setSelectedCategoryId(null)
-    setSelectedSubcategoryId(null)
-    setSortBy('default')
-  }
-
   useEffect(() => {
     const el = filtersAnchorRef.current
-    if (!el || loading) return
+    if (!el || loading || isDesktop) return
 
     const observer = new IntersectionObserver(
       ([entry]) => setFiltersInView(entry.isIntersecting),
@@ -132,7 +173,7 @@ export function StorePage() {
     )
     observer.observe(el)
     return () => observer.disconnect()
-  }, [loading, categories.length, allSubcategories.length])
+  }, [loading, categories.length, allSubcategories.length, isDesktop])
 
   const isAllCategoriesView =
     selectedCategoryId === null && search.trim().length === 0
@@ -180,8 +221,11 @@ export function StorePage() {
 
   const headerLayout = resolveHeaderLayout(branding?.theme?.header)
   const showHeaderFilterBar =
-    headerLayout.filterMode === 'bar' && !filtersInView
-  const showFloatingFilter = headerLayout.filterMode === 'floating'
+    !isDesktop && headerLayout.filterMode === 'bar' && !filtersInView
+  const showFloatingFilter = !isDesktop && headerLayout.filterMode === 'floating'
+
+  const catalogTitle = resolveCatalogTitle(search, selectedCategoryId, categories)
+  const productCount = resolveProductCount(groupedSections, filteredProducts)
 
   const seoConfig = useMemo(
     () => (company && branding ? buildStoreCatalogSeo(company, branding) : null),
@@ -191,7 +235,7 @@ export function StorePage() {
   useEffect(() => {
     setCatalogHeader({
       search,
-      onSearchChange: setSearch,
+      onSearchChange: setCatalogSearch,
       showFilterButton: showHeaderFilterBar,
       filterActiveCount: activeFilterCount,
       onFilterClick: () => setFiltersOpen(true),
@@ -202,6 +246,7 @@ export function StorePage() {
     showHeaderFilterBar,
     activeFilterCount,
     setCatalogHeader,
+    setCatalogSearch,
   ])
 
   if (loading) {
@@ -211,6 +256,19 @@ export function StorePage() {
         <LoadingState label="Cargando catálogo..." />
       </>
     )
+  }
+
+  const filterProps = {
+    categories,
+    subcategories: visibleSubcategories,
+    hasFeaturedProducts,
+    selectedCategoryId,
+    selectedSubcategoryId,
+    sortBy,
+    onCategorySelect: selectCatalogCategory,
+    onSubcategorySelect: selectCatalogSubcategory,
+    onSortChange: setCatalogSort,
+    onClearFilters: clearCatalogFilters,
   }
 
   return (
@@ -228,45 +286,64 @@ export function StorePage() {
       {error ? <ErrorAlert message={error} onRetry={loadData} /> : null}
 
       {!error ? (
-        <>
-          <div ref={filtersAnchorRef}>
+        <div className="flex min-h-0 flex-col md:h-full md:bg-white">
+          <div ref={filtersAnchorRef} className="shrink-0 md:hidden">
             <CategoryScroller
               categories={categories}
               selectedId={selectedCategoryId}
               hasFeaturedProducts={hasFeaturedProducts}
-              onSelect={setSelectedCategoryId}
+              onSelect={selectCatalogCategory}
             />
             {visibleSubcategories.length > 0 ? (
               <SubcategoryScroller
                 subcategories={visibleSubcategories}
                 selectedId={selectedSubcategoryId}
-                onSelect={setSelectedSubcategoryId}
+                onSelect={selectCatalogSubcategory}
               />
             ) : null}
           </div>
-          <ProductGrid
-            products={groupedSections ? [] : filteredProducts}
-            groupedSections={groupedSections}
-            storeLogo={branding?.logo}
-            onAdd={handleAddToCart}
-            onOpen={openProduct}
+
+          <StoreCatalogCategoryNav
+            categories={categories}
+            allSubcategories={allSubcategories}
+            hasFeaturedProducts={hasFeaturedProducts}
+            selectedCategoryId={selectedCategoryId}
+            selectedSubcategoryId={selectedSubcategoryId}
+            onCategorySelect={selectCatalogCategory}
+            onSubcategorySelect={selectCatalogSubcategory}
           />
-        </>
+
+          <div className="hidden md:flex shrink-0 items-end justify-between gap-4 border-b border-neutral-100 px-6 py-3">
+            <div className="min-w-0">
+              <h1 className="font-display text-lg font-semibold text-neutral-900">{catalogTitle}</h1>
+              {selectedSubcategoryId && visibleSubcategories.length > 0 ? (
+                <p className="text-sm text-neutral-500 mt-0.5">
+                  {visibleSubcategories.find((s) => s.id === selectedSubcategoryId)?.name}
+                </p>
+              ) : (
+                <p className="text-sm text-neutral-500 mt-0.5">
+                  {productCount} {productCount === 1 ? 'producto' : 'productos'}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 md:overflow-y-auto">
+            <ProductGrid
+              products={groupedSections ? [] : filteredProducts}
+              groupedSections={groupedSections}
+              storeLogo={branding?.logo}
+              onAdd={handleAddToCart}
+              onOpen={openProduct}
+            />
+          </div>
+        </div>
       ) : null}
 
       <StoreFiltersDrawer
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
-        categories={categories}
-        subcategories={visibleSubcategories}
-        hasFeaturedProducts={hasFeaturedProducts}
-        selectedCategoryId={selectedCategoryId}
-        selectedSubcategoryId={selectedSubcategoryId}
-        sortBy={sortBy}
-        onCategorySelect={setSelectedCategoryId}
-        onSubcategorySelect={setSelectedSubcategoryId}
-        onSortChange={setSortBy}
-        onClearFilters={clearFilters}
+        {...filterProps}
       />
     </>
   )

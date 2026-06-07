@@ -4,6 +4,8 @@ import { StoreLayout } from './components/store/StoreLayout'
 import { StorePage } from './pages/StorePage'
 import { StoreProductPage } from './pages/StoreProductPage'
 import { StoreContactPage } from './pages/StoreContactPage'
+import { StoreCartPage } from './pages/StoreCartPage'
+import { StoreCheckoutPage } from './pages/StoreCheckoutPage'
 import { LandingPage } from './pages/LandingPage'
 
 export default function App() {
@@ -16,6 +18,8 @@ export default function App() {
             <Route index element={<StorePage />} />
             <Route path="producto/:productId" element={<StoreProductPage />} />
             <Route path="contacto" element={<StoreContactPage />} />
+            <Route path="carrito/confirmar" element={<StoreCheckoutPage />} />
+            <Route path="carrito" element={<StoreCartPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
