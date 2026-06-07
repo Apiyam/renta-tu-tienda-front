@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Outlet, useParams } from 'react-router-dom'
+import { Outlet, useLocation, useParams } from 'react-router-dom'
 import { StoreLoaderBar } from './StoreLoader'
 import { StoreHeader } from './StoreHeader'
 import { StoreBottomNav } from './StoreBottomNav'
@@ -7,6 +7,7 @@ import { StoreSidebar } from './StoreSidebar'
 import { CartDrawer } from './CartDrawer'
 import { CheckoutModal } from './CheckoutModal'
 import { StoreToast } from './StoreToast'
+import { StoreOpenYourStoreCta } from './StoreOpenYourStoreCta'
 import { LoadingState } from '../ui/StatusBlocks'
 import { fetchCheckoutConfig, fetchStoreBranding } from '../../lib/api'
 import { applyStoreTheme } from '../../lib/theme'
@@ -34,6 +35,8 @@ function StoreLayoutFrame() {
     dismissToast,
   } = useStoreShell()
   const isDesktop = useMediaQuery('(min-width: 768px)')
+  const location = useLocation()
+  const isContactPage = location.pathname.endsWith('/contacto')
 
   if (brandingLoading) {
     return (
@@ -67,6 +70,7 @@ function StoreLayoutFrame() {
 
           <main className="flex-1 min-h-0 flex flex-col md:overflow-hidden">
             <Outlet />
+            {!isContactPage ? <StoreOpenYourStoreCta variant="footer" /> : null}
           </main>
 
           <StoreBottomNav

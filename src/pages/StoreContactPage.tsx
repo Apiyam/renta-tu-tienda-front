@@ -17,6 +17,7 @@ import { ContactSectionCard } from '../components/store/ContactSectionCard'
 import { ProductImageGallery } from '../components/store/ProductImageGallery'
 import { ProductImage } from '../components/store/ProductImage'
 import { StoreSeoHead } from '../components/store/StoreSeoHead'
+import { StoreOpenYourStoreCta } from '../components/store/StoreOpenYourStoreCta'
 import { buildStoreContactSeo } from '../lib/seo'
 
 function whatsappUrl(phone: string) {
@@ -234,6 +235,8 @@ export function StoreContactPage() {
               </ul>
             </ContactSectionCard>
           ) : null}
+
+          <StoreOpenYourStoreCta variant="featured" />
         </div>
       ) : null}
     </div>
