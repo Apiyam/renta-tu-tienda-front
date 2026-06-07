@@ -12,6 +12,7 @@ import {
 import { useCart } from '../../lib/cart'
 import { formatPrice, imageSrc } from '../../lib/format'
 import { ProductImage } from './ProductImage'
+import { usePostHog } from '@posthog/react'
 
 export function CartLineItem({
   name,
@@ -114,13 +115,21 @@ interface CartPanelProps {
 
 export function CartPanel({ storeLogo, onCheckout }: CartPanelProps) {
   const { items, totalPrice, updateQuantity, removeItem, clearCart } = useCart()
+  const posthog = usePostHog()
 
   return (
     <>
       <div className="flex items-center justify-between mb-4 md:mb-6">
         <h2 className="font-display text-lg md:text-2xl font-semibold text-neutral-900">Tu pedido</h2>
         {items.length > 0 ? (
-          <SfButton variant="tertiary" size="sm" onClick={clearCart}>
+          <SfButton
+            variant="tertiary"
+            size="sm"
+            onClick={() => {
+              posthog?.capture('cart_cleared', { item_count: items.length })
+              clearCart()
+            }}
+          >
             Vaciar
           </SfButton>
         ) : null}
@@ -144,7 +153,13 @@ export function CartPanel({ storeLogo, onCheckout }: CartPanelProps) {
                 quantity={item.quantity}
                 stock={item.product.stock}
                 onQuantityChange={(qty) => updateQuantity(item.product.id, qty)}
-                onRemove={() => removeItem(item.product.id)}
+                onRemove={() => {
+                  posthog?.capture('cart_item_removed', {
+                    product_id: item.product.id,
+                    product_name: item.product.name,
+                  })
+                  removeItem(item.product.id)
+                }}
               />
             ))}
           </div>

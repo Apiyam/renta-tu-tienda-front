@@ -12,13 +12,14 @@
     "og:home": "node scripts/generate-og-home.mjs"
   },
   "dependencies": {
-    "@neondatabase/postgrest-js": "^0.2.0-beta",
+    "@posthog/react": "^1.10.0",
     "@storefront-ui/react": "^4.0.1",
     "@storefront-ui/shared": "^3.1.0",
     "@supabase/supabase-js": "^2.106.2",
     "@vercel/analytics": "^2.0.1",
     "@vercel/functions": "^3.6.2",
     "@vercel/node": "^5.8.12",
+    "posthog-js": "^1.382.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.6.0",

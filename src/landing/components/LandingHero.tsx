@@ -2,9 +2,11 @@ import { hero, landingPhotos } from '../constants'
 import { getDashLoginUrl } from '../links'
 import { IconArrowForward } from './LandingIcons'
 import { LandingImage } from './LandingImage'
+import { usePostHog } from '@posthog/react'
 
 export function LandingHero() {
   const dashLogin = getDashLoginUrl()
+  const posthog = usePostHog()
 
   return (
     <section id="inicio" className="relative min-h-[92vh] overflow-hidden bg-landing-ink md:min-h-[min(100vh,920px)]">
@@ -32,6 +34,7 @@ export function LandingHero() {
             <a
               href={dashLogin}
               className="inline-flex items-center gap-2 rounded-sm bg-landing-copper px-6 py-3 text-base font-semibold text-white no-underline transition-colors hover:bg-landing-copper-dark"
+              onClick={() => posthog?.capture('landing_cta_clicked', { location: 'hero' })}
             >
               {hero.cta}
               <IconArrowForward className="h-5 w-5" />

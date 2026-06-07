@@ -14,6 +14,7 @@ import {
   shippingLabel,
   shippingSummaryCost,
 } from '../../lib/checkout'
+import { usePostHog } from '@posthog/react'
 
 interface CheckoutFormProps {
   storeName: string
@@ -35,6 +36,7 @@ export function CheckoutForm({
   onBack,
 }: CheckoutFormProps) {
   const { items, totalPrice, clearCart } = useCart()
+  const posthog = usePostHog()
   const [customerName, setCustomerName] = useState('')
   const [customerWhatsapp, setCustomerWhatsapp] = useState('')
   const [paymentId, setPaymentId] = useState<number | null>(null)
@@ -94,10 +96,25 @@ export function CheckoutForm({
       await registerSale(payload)
       const message = buildWhatsAppOrderMessage(payload)
       openWhatsAppWithMessage(businessWhatsapp, message)
+      posthog?.capture('order_placed', {
+        business_id: businessId,
+        store_name: storeName,
+        item_count: items.length,
+        payment_method: selectedPayment.label,
+        shipping_method: shippingDisplayName(selectedShipping),
+        total_price: grandTotal,
+      })
       clearCart()
       onSuccess()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo confirmar el pedido')
+      const message = err instanceof Error ? err.message : 'No se pudo confirmar el pedido'
+      posthog?.capture('checkout_failed', {
+        business_id: businessId,
+        store_name: storeName,
+        error_message: message,
+      })
+      posthog?.captureException(err instanceof Error ? err : new Error(message))
+      setError(message)
     } finally {
       setSubmitting(false)
     }

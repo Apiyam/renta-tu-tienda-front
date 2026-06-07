@@ -1,9 +1,11 @@
 import { BRAND_NAME, ctaSection, landingPhotos } from '../constants'
 import { getDashLoginUrl } from '../links'
 import { IconArrowForward } from './LandingIcons'
+import { usePostHog } from '@posthog/react'
 
 export function LandingCta() {
   const dashLogin = getDashLoginUrl()
+  const posthog = usePostHog()
 
   return (
     <section className="relative overflow-hidden py-20 md:py-28">
@@ -24,6 +26,7 @@ export function LandingCta() {
         <a
           href={dashLogin}
           className="mt-8 inline-flex items-center gap-2 rounded-sm bg-landing-copper px-8 py-3 text-base font-semibold text-white no-underline transition-colors hover:bg-landing-copper-dark"
+          onClick={() => posthog?.capture('landing_cta_section_clicked', { location: 'cta_section' })}
         >
           {ctaSection.button}
           <IconArrowForward className="h-5 w-5" />

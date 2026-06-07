@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { SfIconShare } from '@storefront-ui/react'
 import { buildStoreShareMessage, shareOrCopyUrl } from '../../lib/share'
+import { usePostHog } from '@posthog/react'
 
 interface StoreHeaderShareButtonProps {
   companySlug: string
@@ -16,6 +17,7 @@ export function StoreHeaderShareButton({
   iconColor = '#faf6f1',
 }: StoreHeaderShareButtonProps) {
   const [shareMsg, setShareMsg] = useState<string | null>(null)
+  const posthog = usePostHog()
   const displayName = storeName?.trim() || 'mi tienda'
   const storeUrl =
     typeof window !== 'undefined'
@@ -31,6 +33,11 @@ export function StoreHeaderShareButton({
     })
 
     if (result === 'cancelled') return
+
+    posthog?.capture('store_shared', {
+      store: companySlug,
+      method: result,
+    })
 
     if (result === 'shared' || result === 'copied') {
       setShareMsg(result === 'shared' ? 'Compartido' : 'Enlace copiado')

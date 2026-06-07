@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { StoreSocialLinks } from '../../lib/contactTypes'
+import { usePostHog } from '@posthog/react'
 
 const SOCIAL_ITEMS: {
   key: keyof StoreSocialLinks
@@ -82,6 +83,7 @@ interface SocialLinksProps {
 
 export function SocialLinks({ socials }: SocialLinksProps) {
   const active = SOCIAL_ITEMS.filter((item) => socials[item.key]?.trim())
+  const posthog = usePostHog()
 
   if (active.length === 0) {
     return (
@@ -103,6 +105,7 @@ export function SocialLinks({ socials }: SocialLinksProps) {
             style={{ backgroundColor: color }}
             aria-label={label}
             title={label}
+            onClick={() => posthog?.capture('contact_social_link_clicked', { platform: label })}
           >
             {icon}
           </a>

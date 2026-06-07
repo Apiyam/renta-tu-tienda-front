@@ -3,11 +3,13 @@ import { SfButton, SfIconArrowBack } from '@storefront-ui/react'
 import { CartPanel } from '../components/store/CartPanel'
 import { useCart } from '../lib/cart'
 import { useStoreShell } from '../lib/storeShell'
+import { usePostHog } from '@posthog/react'
 
 export function StoreCartPage() {
   const { company, branding } = useStoreShell()
   const navigate = useNavigate()
   const { items } = useCart()
+  const posthog = usePostHog()
 
   const base = company ? `/${company}` : '/'
   const checkoutPath = `${base}/carrito/confirmar`
@@ -34,7 +36,13 @@ export function StoreCartPage() {
         <CartPanel
           storeLogo={branding?.logo}
           onCheckout={() => {
-            if (items.length > 0) navigate(checkoutPath)
+            if (items.length > 0) {
+              posthog?.capture('checkout_started', {
+                item_count: items.length,
+                store: company,
+              })
+              navigate(checkoutPath)
+            }
           }}
         />
       </div>

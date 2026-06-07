@@ -1,6 +1,7 @@
 import { plans, pricingSection } from '../constants'
 import { getDashLoginUrl } from '../links'
 import { IconCheckCircle } from './LandingIcons'
+import { usePostHog } from '@posthog/react'
 
 function formatMxn(value: number) {
   return `$${value.toLocaleString('es-MX')} MXN`
@@ -8,6 +9,7 @@ function formatMxn(value: number) {
 
 export function LandingPricing() {
   const dashLogin = getDashLoginUrl()
+  const posthog = usePostHog()
 
   return (
     <section id="planes" className="bg-landing-warm py-16 md:py-24">
@@ -73,6 +75,13 @@ export function LandingPricing() {
                     ? 'bg-landing-copper hover:bg-landing-copper-dark'
                     : 'bg-landing-ink hover:bg-landing-charcoal'
                 }`}
+                onClick={() =>
+                  posthog?.capture('landing_pricing_plan_clicked', {
+                    plan_id: plan.id,
+                    plan_name: plan.name,
+                    plan_price: plan.price,
+                  })
+                }
               >
                 Elegir {plan.name.toLowerCase()}
               </a>

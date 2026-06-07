@@ -28,6 +28,7 @@ import {
 } from '../lib/sortProducts'
 import { useStoreShell } from '../lib/storeShell'
 import { StoreSeoHead } from '../components/store/StoreSeoHead'
+import { StoreOpenYourStoreCta } from '../components/store/StoreOpenYourStoreCta'
 import { buildStoreCatalogSeo, buildStoreCategorySeo } from '../lib/seo'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 
@@ -461,6 +462,9 @@ export function StorePage() {
               onAdd={handleAddToCart}
               onOpen={openProduct}
             />
+            <div className="hidden md:block mt-2">
+              <StoreOpenYourStoreCta variant="footer" />
+            </div>
           </div>
         </div>
       ) : null}

@@ -10,12 +10,14 @@ import type { Product } from '../lib/types'
 import { useStoreShell } from '../lib/storeShell'
 import { StoreSeoHead } from '../components/store/StoreSeoHead'
 import { buildStoreProductSeo } from '../lib/seo'
+import { usePostHog } from '@posthog/react'
 
 export function StoreProductPage() {
   const { productId } = useParams<{ productId: string }>()
   const { company, branding, showToast } = useStoreShell()
   const navigate = useNavigate()
   const { addItem } = useCart()
+  const posthog = usePostHog()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [product, setProduct] = useState<Product | null>(null)
@@ -56,6 +58,12 @@ export function StoreProductPage() {
         setProduct(null)
       } else {
         setProduct(found)
+        posthog?.capture('product_viewed', {
+          product_id: found.id,
+          product_name: found.name,
+          product_price: found.price,
+          store: company,
+        })
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al cargar el producto')
@@ -115,6 +123,13 @@ export function StoreProductPage() {
           onAdd={(p, qty) => {
             addItem(p, qty)
             showToast('Producto añadido al carrito')
+            posthog?.capture('product_added_to_cart', {
+              product_id: p.id,
+              product_name: p.name,
+              product_price: p.price,
+              quantity: qty,
+              store: company,
+            })
           }}
         />
       ) : null}
