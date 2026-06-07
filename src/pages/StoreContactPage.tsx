@@ -103,7 +103,9 @@ export function StoreContactPage() {
               ) : null}
             </div>
 
-            {(contact.contact_name || contact.email || wa) && (
+            {
+              /*
+              {(contact.contact_name || contact.email || wa) && (
               <div className="px-4 pb-4 flex flex-col gap-2 border-t border-neutral-100 pt-4">
                 {contact.contact_name ? (
                   <p className="typography-text-sm text-neutral-700">
@@ -129,6 +131,9 @@ export function StoreContactPage() {
                 ) : null}
               </div>
             )}
+              
+               */
+            }
 
             {contact.description ? (
               <div className="px-4 pb-4 border-t border-neutral-100 pt-3">
