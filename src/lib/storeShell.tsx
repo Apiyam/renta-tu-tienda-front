@@ -9,6 +9,7 @@ import {
 import type { Category, PaymentMethod, ShippingMethod, Subcategory } from './types'
 import type { StoreBranding } from './storeCatalog'
 import type { ProductSort } from './sortProducts'
+import { resolveCatalogDefaults } from './catalogSettings'
 
 export type StoreCatalogHeaderConfig = {
   search: string
@@ -34,7 +35,7 @@ export type StoreCatalogSelection = {
 const DEFAULT_CATALOG_SELECTION: StoreCatalogSelection = {
   categoryId: null,
   subcategoryId: null,
-  sortBy: 'default',
+  sortBy: 'price_asc',
   search: '',
 }
 
@@ -120,13 +121,21 @@ export function StoreShellProvider({
   }, [])
 
   const clearCatalogFilters = useCallback(() => {
+    const hasFeatured = catalogData?.hasFeaturedProducts ?? false
+    const categories = catalogData?.categories ?? []
+    const defaults = resolveCatalogDefaults(
+      branding?.catalogSettings ?? null,
+      hasFeatured,
+      categories,
+    )
     setCatalogSelectionState((prev) => ({
       ...prev,
-      categoryId: null,
+      categoryId: defaults.defaultCategoryId,
       subcategoryId: null,
-      sortBy: 'default',
+      sortBy: defaults.defaultSort,
+      search: '',
     }))
-  }, [])
+  }, [branding?.catalogSettings, catalogData])
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message)

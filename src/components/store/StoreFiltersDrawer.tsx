@@ -17,6 +17,7 @@ interface StoreFiltersDrawerProps {
   onSubcategorySelect: (id: number | null) => void
   onSortChange: (sort: ProductSort) => void
   onClearFilters: () => void
+  filterDefaults?: { categoryId?: number | null; sort?: ProductSort }
 }
 
 export function StoreFiltersDrawer({
@@ -32,6 +33,7 @@ export function StoreFiltersDrawer({
   onSubcategorySelect,
   onSortChange,
   onClearFilters,
+  filterDefaults,
 }: StoreFiltersDrawerProps) {
   if (!open) return null
 
@@ -69,6 +71,7 @@ export function StoreFiltersDrawer({
             onSubcategorySelect={onSubcategorySelect}
             onSortChange={onSortChange}
             onClearFilters={onClearFilters}
+            filterDefaults={filterDefaults}
             variant="drawer"
             onApply={onClose}
           />

@@ -9,6 +9,8 @@ import {
 import { useCart } from '../../lib/cart'
 import { formatCartBadge } from '../../lib/cartBadge'
 import { countActiveFilters, SORT_OPTIONS } from '../../lib/sortProducts'
+import { resolveCatalogDefaults } from '../../lib/catalogSettings'
+import { catalogCategoryPath } from '../../lib/catalogSlugs'
 import { useStoreShell } from '../../lib/storeShell'
 
 function SidebarNavLink({
@@ -77,6 +79,7 @@ export function StoreSidebar() {
     company,
     branding,
     catalogSelection,
+    catalogData,
     setCatalogSort,
     clearCatalogFilters,
   } = useStoreShell()
@@ -95,7 +98,15 @@ export function StoreSidebar() {
 
   const storeName = branding?.store_name || company || 'Tienda'
   const { categoryId, subcategoryId, sortBy } = catalogSelection
-  const hasActiveFilters = countActiveFilters(categoryId, subcategoryId, sortBy) > 0
+  const catalogDefaults = resolveCatalogDefaults(
+    branding?.catalogSettings ?? null,
+    catalogData?.hasFeaturedProducts ?? false,
+    catalogData?.categories ?? [],
+  )
+  const hasActiveFilters = countActiveFilters(categoryId, subcategoryId, sortBy, {
+    categoryId: catalogDefaults.defaultCategoryId,
+    sort: catalogDefaults.defaultSort,
+  })
 
   const goCatalog = () => {
     if (!isCatalog) navigate(catalogPath)
@@ -186,7 +197,15 @@ export function StoreSidebar() {
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm font-medium text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-50"
               onClick={() => {
                 clearCatalogFilters()
-                navigate(catalogPath)
+                navigate(
+                  catalogCategoryPath(
+                    company,
+                    catalogDefaults.defaultCategoryId,
+                    catalogData?.categories ?? [],
+                    null,
+                    catalogData?.allSubcategories ?? [],
+                  ),
+                )
               }}
             >
               <SfIconDelete className="text-neutral-500" />

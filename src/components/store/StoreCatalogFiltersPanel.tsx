@@ -16,6 +16,7 @@ export interface StoreCatalogFiltersPanelProps {
   onSubcategorySelect: (id: number | null) => void
   onSortChange: (sort: ProductSort) => void
   onClearFilters: () => void
+  filterDefaults?: { categoryId?: number | null; sort?: ProductSort }
   variant?: 'drawer' | 'sidebar'
   onApply?: () => void
 }
@@ -136,11 +137,12 @@ export function StoreCatalogFiltersPanel({
   onSubcategorySelect,
   onSortChange,
   onClearFilters,
+  filterDefaults,
   variant = 'drawer',
   onApply,
 }: StoreCatalogFiltersPanelProps) {
   const hasActiveFilters =
-    countActiveFilters(selectedCategoryId, selectedSubcategoryId, sortBy) > 0
+    countActiveFilters(selectedCategoryId, selectedSubcategoryId, sortBy, filterDefaults) > 0
 
   const categoryItems: { id: number | null; label: string; image?: string | null }[] = []
   if (hasFeaturedProducts) {

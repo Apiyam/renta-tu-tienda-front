@@ -3,6 +3,10 @@ import { DEFAULT_THEME, parseBusinessConfig, type StoreThemeConfig } from './the
 import type { Category, Product, Subcategory } from './types'
 import { getProductImages } from './productImages'
 import type { BusinessHour, StoreContactInfo, StoreLocation, StoreSocialLinks } from './contactTypes'
+import {
+  parseCatalogSettingsFromConfig,
+  type StoreCatalogSettings,
+} from './catalogSettings'
 
 export interface StoreBranding {
   id: number
@@ -12,6 +16,7 @@ export interface StoreBranding {
   logo: string | null
   theme: StoreThemeConfig
   whatsapp: string | null
+  catalogSettings: StoreCatalogSettings | null
 }
 
 interface BusinessRow {
@@ -50,6 +55,7 @@ async function getBusinessBySlug(slug: string): Promise<BusinessRow> {
 }
 
 export async function fetchStoreBranding(slug: string): Promise<StoreBranding> {
+  const business = await getBusinessBySlug(slug)
   const contact = await fetchStoreContact(slug)
   return {
     id: contact.id,
@@ -59,6 +65,7 @@ export async function fetchStoreBranding(slug: string): Promise<StoreBranding> {
     logo: contact.logo,
     theme: contact.theme,
     whatsapp: contact.whatsapp,
+    catalogSettings: parseCatalogSettingsFromConfig(business.config),
   }
 }
 

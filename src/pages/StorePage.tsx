@@ -12,6 +12,7 @@ import { StoreFilterFab } from '../components/store/StoreFilterFab'
 import { resolveHeaderLayout } from '../lib/headerConfig'
 import { FEATURED_CATEGORY_ID, isRealCategoryId } from '../lib/catalogFilters'
 import { loadCatalogListState, productDetailPath, saveCatalogListState } from '../lib/catalogNavigation'
+import { resolveCatalogDefaults } from '../lib/catalogSettings'
 import {
   catalogCategoryPath,
   resolveCategoryIdFromSlug,
@@ -129,6 +130,16 @@ export function StorePage() {
     [allProducts],
   )
 
+  const catalogDefaults = useMemo(
+    () =>
+      resolveCatalogDefaults(
+        branding?.catalogSettings ?? null,
+        hasFeaturedProducts,
+        categories,
+      ),
+    [branding?.catalogSettings, hasFeaturedProducts, categories],
+  )
+
   const goToCategory = useCallback(
     (categoryId: number | null, subcategoryId: number | null = null) => {
       if (!company) return
@@ -155,8 +166,17 @@ export function StorePage() {
 
   const handleClearFilters = useCallback(() => {
     clearCatalogFilters()
-    if (company) navigate(`/${company}`)
-  }, [clearCatalogFilters, company, navigate])
+    if (!company) return
+    navigate(
+      catalogCategoryPath(
+        company,
+        catalogDefaults.defaultCategoryId,
+        categories,
+        null,
+        allSubcategories,
+      ),
+    )
+  }, [clearCatalogFilters, company, navigate, catalogDefaults, categories, allSubcategories])
 
   useEffect(() => {
     if (loading || !company || catalogRestoredRef.current) return
@@ -203,9 +223,16 @@ export function StorePage() {
       if (!defaultCategoryAppliedRef.current) {
         if (catalogRestoredRef.current) return
         defaultCategoryAppliedRef.current = true
-        if (hasFeaturedProducts) {
+        setCatalogSelection({ sortBy: catalogDefaults.defaultSort })
+        if (catalogDefaults.defaultCategoryId !== null) {
           navigate(
-            catalogCategoryPath(company, FEATURED_CATEGORY_ID, categories, null, allSubcategories),
+            catalogCategoryPath(
+              company,
+              catalogDefaults.defaultCategoryId,
+              categories,
+              null,
+              allSubcategories,
+            ),
             { replace: true },
           )
         }
@@ -246,7 +273,7 @@ export function StorePage() {
     subcategorySlug,
     categories,
     allSubcategories,
-    hasFeaturedProducts,
+    catalogDefaults,
     navigate,
     setCatalogSelection,
     showToast,
@@ -318,6 +345,10 @@ export function StorePage() {
     selectedCategoryId,
     selectedSubcategoryId,
     sortBy,
+    {
+      categoryId: catalogDefaults.defaultCategoryId,
+      sort: catalogDefaults.defaultSort,
+    },
   )
 
   const visibleSubcategories = useMemo(() => {
@@ -395,6 +426,10 @@ export function StorePage() {
     onSubcategorySelect: handleSubcategorySelect,
     onSortChange: setCatalogSort,
     onClearFilters: handleClearFilters,
+  filterDefaults: {
+    categoryId: catalogDefaults.defaultCategoryId,
+    sort: catalogDefaults.defaultSort,
+  },
   }
 
   return (

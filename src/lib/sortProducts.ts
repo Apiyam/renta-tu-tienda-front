@@ -78,10 +78,13 @@ export function countActiveFilters(
   categoryId: number | null,
   subcategoryId: number | null,
   sort: ProductSort,
+  defaults?: { categoryId?: number | null; sort?: ProductSort },
 ): number {
+  const defaultCategoryId = defaults?.categoryId ?? null
+  const defaultSort = defaults?.sort ?? 'price_asc'
   let n = 0
-  if (categoryId != null) n += 1
+  if (categoryId !== defaultCategoryId) n += 1
   if (subcategoryId != null) n += 1
-  if (sort !== 'default' && sort !== 'price_desc') n += 1
+  if (sort !== defaultSort) n += 1
   return n
 }
