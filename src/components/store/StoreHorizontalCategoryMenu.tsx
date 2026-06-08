@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Category, Subcategory } from '../../lib/types'
 import { FEATURED_CATEGORY_ID } from '../../lib/catalogFilters'
+import { sortByCatalogPriority } from '../../lib/catalogOrder'
 
 type MenuKey = 'featured' | 'all' | number
 
@@ -274,7 +275,9 @@ export function StoreHorizontalCategoryMenu({
             : null}
           {renderTab('all', 'Todos', null, false)}
           {categories.map((category) => {
-            const subs = allSubcategories.filter((s) => s.category_id === category.id)
+            const subs = sortByCatalogPriority(
+              allSubcategories.filter((s) => s.category_id === category.id),
+            )
             return renderTab(category.id, category.name, category.id, subs.length > 0, subs)
           })}
         </ul>

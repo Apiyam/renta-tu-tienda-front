@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { SfButton, SfChip, SfIconDelete } from '@storefront-ui/react'
 import type { Category, Subcategory } from '../../lib/types'
+import { sortByCatalogPriority } from '../../lib/catalogOrder'
 import { imageSrc } from '../../lib/format'
 import { FEATURED_CATEGORY_ID } from '../../lib/catalogFilters'
 import { countActiveFilters, SORT_OPTIONS, type ProductSort } from '../../lib/sortProducts'
@@ -149,7 +150,7 @@ export function StoreCatalogFiltersPanel({
     categoryItems.push({ id: FEATURED_CATEGORY_ID, label: 'Destacados' })
   }
   categoryItems.push({ id: null, label: 'Todos los productos' })
-  for (const category of categories) {
+  for (const category of sortByCatalogPriority(categories)) {
     categoryItems.push({
       id: category.id,
       label: category.name,

@@ -3,7 +3,7 @@ export interface Category {
   name: string
   emoji: string | null
   image_base64: string | null
-  sort_order: number
+  sort_order: number | null
   active: boolean
   created_at: string
 }
@@ -13,7 +13,7 @@ export interface Subcategory {
   category_id: number
   name: string
   image_base64: string | null
-  sort_order: number
+  sort_order: number | null
   active: boolean
   created_at: string
 }

@@ -12,6 +12,7 @@ import { StoreFilterFab } from '../components/store/StoreFilterFab'
 import { resolveHeaderLayout } from '../lib/headerConfig'
 import { FEATURED_CATEGORY_ID, isRealCategoryId } from '../lib/catalogFilters'
 import { loadCatalogListState, productDetailPath, saveCatalogListState } from '../lib/catalogNavigation'
+import { sortByCatalogPriority } from '../lib/catalogOrder'
 import { resolveCatalogDefaults } from '../lib/catalogSettings'
 import {
   catalogCategoryPath,
@@ -353,7 +354,9 @@ export function StorePage() {
 
   const visibleSubcategories = useMemo(() => {
     if (!isRealCategoryId(selectedCategoryId)) return []
-    return allSubcategories.filter((s) => s.category_id === selectedCategoryId)
+    return sortByCatalogPriority(
+      allSubcategories.filter((s) => s.category_id === selectedCategoryId),
+    )
   }, [allSubcategories, selectedCategoryId])
 
   const headerLayout = resolveHeaderLayout(branding?.theme?.header)

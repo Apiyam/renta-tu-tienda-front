@@ -2,6 +2,7 @@ import { assertSupabaseConfigured, supabase } from './supabase'
 import { DEFAULT_THEME, parseBusinessConfig, type StoreThemeConfig } from './theme'
 import type { Category, Product, Subcategory } from './types'
 import { getProductImages } from './productImages'
+import { sortByCatalogPriority } from './catalogOrder'
 import type { BusinessHour, StoreContactInfo, StoreLocation, StoreSocialLinks } from './contactTypes'
 import {
   parseCatalogSettingsFromConfig,
@@ -151,15 +152,17 @@ export async function fetchCategoriesBySlug(slug: string): Promise<Category[]> {
 
   if (error) throw new Error(error.message)
 
-  return (data || []).map((row: Record<string, unknown>) => ({
-    id: Number(row.id),
-    name: String(row.name),
-    emoji: null,
-    image_base64: null,
-    sort_order: Number(row.sort_order ?? 0),
-    active: Boolean(row.is_active ?? true),
-    created_at: String(row.created_at ?? new Date().toISOString()),
-  }))
+  return sortByCatalogPriority(
+    (data || []).map((row: Record<string, unknown>) => ({
+      id: Number(row.id),
+      name: String(row.name),
+      emoji: null,
+      image_base64: null,
+      sort_order: row.sort_order == null ? null : Number(row.sort_order),
+      active: Boolean(row.is_active ?? true),
+      created_at: String(row.created_at ?? new Date().toISOString()),
+    })),
+  )
 }
 
 export async function fetchSubcategoriesBySlug(
@@ -181,15 +184,17 @@ export async function fetchSubcategoriesBySlug(
   const { data, error } = await q
   if (error) throw new Error(error.message)
 
-  return (data || []).map((row: Record<string, unknown>) => ({
-    id: Number(row.id),
-    category_id: Number(row.category_id),
-    name: String(row.name),
-    image_base64: null,
-    sort_order: Number(row.sort_order ?? 0),
-    active: Boolean(row.is_active ?? true),
-    created_at: String(row.created_at ?? new Date().toISOString()),
-  }))
+  return sortByCatalogPriority(
+    (data || []).map((row: Record<string, unknown>) => ({
+      id: Number(row.id),
+      category_id: Number(row.category_id),
+      name: String(row.name),
+      image_base64: null,
+      sort_order: row.sort_order == null ? null : Number(row.sort_order),
+      active: Boolean(row.is_active ?? true),
+      created_at: String(row.created_at ?? new Date().toISOString()),
+    })),
+  )
 }
 
 function mapServiceToProduct(row: Record<string, unknown>): Product {
