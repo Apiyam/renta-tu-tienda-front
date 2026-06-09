@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, usePathname, useRouter } from 'next/navigation'
 import { StoreLoaderBar } from '../components/store/StoreLoader'
 import { fetchCategories, fetchProducts, fetchSubcategories } from '../lib/api'
 import { useCart } from '../lib/cart'
@@ -19,6 +19,7 @@ import { resolveCatalogDefaults } from '../lib/catalogSettings'
 import {
   ALL_CATEGORY_SLUG,
   catalogCategoryPath,
+  parseCatalogCategoryRoute,
   resolveCategoryIdFromSlug,
   resolveSubcategoryIdFromSlug,
 } from '../lib/catalogSlugs'
@@ -64,6 +65,7 @@ export function StorePage() {
     branding,
     setCatalogHeader,
     setCatalogData,
+    catalogData,
     catalogSelection,
     setCatalogSelection,
     setCatalogSearch,
@@ -72,19 +74,28 @@ export function StorePage() {
     showToast,
   } = useStoreShell()
   const router = useRouter()
+  const pathname = usePathname()
   const params = useParams<{ categorySlug?: string; subcategorySlug?: string }>()
-  const categorySlug = params.categorySlug
-  const subcategorySlug = params.subcategorySlug
+  const routeFromPath = useMemo(
+    () => (company ? parseCatalogCategoryRoute(pathname, company) : null),
+    [pathname, company],
+  )
+  const categorySlug = params.categorySlug ?? routeFromPath?.categorySlug
+  const subcategorySlug = params.subcategorySlug ?? routeFromPath?.subcategorySlug
   const { addItem } = useCart()
   const isDesktop = useMediaQuery('(min-width: 768px)')
-  const [loading, setLoading] = useState(true)
+  const hasCachedCatalog = Boolean(catalogData?.categories.length)
+  const [loading, setLoading] = useState(!hasCachedCatalog)
   const [error, setError] = useState<string | null>(null)
-  const [categories, setCategories] = useState<Category[]>([])
-  const [allSubcategories, setAllSubcategories] = useState<Subcategory[]>([])
+  const [categories, setCategories] = useState<Category[]>(() => catalogData?.categories ?? [])
+  const [allSubcategories, setAllSubcategories] = useState<Subcategory[]>(
+    () => catalogData?.allSubcategories ?? [],
+  )
   const [allProducts, setAllProducts] = useState<Product[]>([])
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [filtersInView, setFiltersInView] = useState(true)
   const filtersAnchorRef = useRef<HTMLDivElement>(null)
+  const catalogScrollRef = useRef<HTMLDivElement>(null)
   const catalogRestoredRef = useRef(false)
   const defaultCategoryAppliedRef = useRef(false)
 
@@ -142,11 +153,13 @@ export function StorePage() {
   const goToCategory = useCallback(
     (categoryId: number | null, subcategoryId: number | null = null) => {
       if (!company) return
+      setCatalogSelection({ categoryId, subcategoryId })
       router.push(
         catalogCategoryPath(company, categoryId, categories, subcategoryId, allSubcategories),
       )
+      catalogScrollRef.current?.scrollTo({ top: 0, behavior: 'instant' })
     },
-    [company, categories, allSubcategories, router],
+    [company, categories, allSubcategories, router, setCatalogSelection],
   )
 
   const handleCategorySelect = useCallback(
@@ -446,6 +459,7 @@ export function StorePage() {
             selectedSubcategoryId={selectedSubcategoryId}
             onCategorySelect={handleCategorySelect}
             onSubcategorySelect={handleSubcategorySelect}
+            onNavigate={goToCategory}
           />
 
           <div className="hidden md:flex shrink-0 items-end justify-between gap-4 border-b border-neutral-100 px-6 py-3">
@@ -463,7 +477,7 @@ export function StorePage() {
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 md:overflow-y-auto">
+          <div ref={catalogScrollRef} className="flex-1 min-h-0 md:overflow-y-auto">
             <ProductGrid
               products={groupedSections ? [] : filteredProducts}
               groupedSections={groupedSections}

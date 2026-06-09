@@ -9,6 +9,7 @@ interface StoreCatalogCategoryNavProps {
   selectedSubcategoryId: number | null
   onCategorySelect: (id: number | null) => void
   onSubcategorySelect: (id: number | null) => void
+  onNavigate?: (categoryId: number | null, subcategoryId?: number | null) => void
 }
 
 export function StoreCatalogCategoryNav(props: StoreCatalogCategoryNavProps) {

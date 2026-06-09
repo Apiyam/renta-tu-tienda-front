@@ -17,6 +17,7 @@ interface StoreHorizontalCategoryMenuProps {
   selectedSubcategoryId: number | null
   onCategorySelect: (id: number | null) => void
   onSubcategorySelect: (id: number | null) => void
+  onNavigate?: (categoryId: number | null, subcategoryId?: number | null) => void
 }
 
 interface MenuPosition {
@@ -55,6 +56,7 @@ export function StoreHorizontalCategoryMenu({
   selectedSubcategoryId,
   onCategorySelect,
   onSubcategorySelect,
+  onNavigate,
 }: StoreHorizontalCategoryMenuProps) {
   const { branding } = useStoreShell()
   const barRef = useRef<HTMLElement>(null)
@@ -159,14 +161,20 @@ export function StoreHorizontalCategoryMenu({
   const isTabActive = (categoryId: number | null) => selectedCategoryId === categoryId
 
   const pickCategory = (id: number | null) => {
-    onCategorySelect(id)
-    onSubcategorySelect(null)
+    if (onNavigate) onNavigate(id, null)
+    else {
+      onCategorySelect(id)
+      onSubcategorySelect(null)
+    }
     closeDropdown()
   }
 
   const pickSubcategory = (categoryId: number, subcategoryId: number | null) => {
-    onCategorySelect(categoryId)
-    onSubcategorySelect(subcategoryId)
+    if (onNavigate) onNavigate(categoryId, subcategoryId)
+    else {
+      onCategorySelect(categoryId)
+      onSubcategorySelect(subcategoryId)
+    }
     closeDropdown()
   }
 
@@ -210,12 +218,7 @@ export function StoreHorizontalCategoryMenu({
           aria-haspopup={hasSubs ? 'menu' : undefined}
           onClick={(event) => {
             event.stopPropagation()
-            if (hasSubs && categoryId != null) {
-              if (dropdownOpen) closeDropdown()
-              else openDropdown(key, categoryId, subs)
-            } else {
-              pickCategory(categoryId)
-            }
+            pickCategory(categoryId)
           }}
         >
           {isFeatured ? (

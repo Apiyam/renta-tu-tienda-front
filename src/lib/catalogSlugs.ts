@@ -87,6 +87,22 @@ export function catalogCategoryPath(
   return `${base}/categoria/${categorySlug}`
 }
 
+export function parseCatalogCategoryRoute(
+  pathname: string,
+  companySlug: string,
+): { categorySlug?: string; subcategorySlug?: string } | null {
+  const normalized = pathname.split('?')[0]?.split('#')[0] ?? ''
+  const prefix = `/${companySlug}/categoria/`
+  if (!normalized.startsWith(prefix)) return null
+  const rest = normalized.slice(prefix.length).replace(/\/+$/, '')
+  if (!rest) return {}
+  const [categorySlug, subcategorySlug] = rest.split('/')
+  return {
+    categorySlug: categorySlug || undefined,
+    subcategorySlug: subcategorySlug || undefined,
+  }
+}
+
 export function resolveCategorySeoLabel(
   categoryId: number | null,
   subcategoryId: number | null,
