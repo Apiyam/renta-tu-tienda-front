@@ -4,7 +4,7 @@ import {
   resolveCategorySeoLabel,
   resolveSubcategoryIdFromSlug,
 } from './catalogSlugs'
-import { FEATURED_CATEGORY_ID, isRealCategoryId } from './catalogFilters'
+import { FEATURED_CATEGORY_ID } from './catalogFilters'
 import type { Category, Subcategory } from './types'
 
 export type StoreShareKind = 'store' | 'category' | 'product' | 'contact'
@@ -76,7 +76,7 @@ export function buildStoreSharePayload(params: {
     const url = absoluteShareUrl(path)
     const productName = params.productName?.trim() || 'Producto'
     const title = `${storeName} - ${productName}`
-    const text = `Mira "${productName}" en ${storeName}: ${url}`
+    const text = `Mira "${productName}" en ${storeName}`
     return { url, title, text, kind: 'product' }
   }
 
@@ -90,27 +90,27 @@ export function buildStoreSharePayload(params: {
         params.subcategories ?? [],
       ) ?? 'Catálogo'
     const title = `${storeName} - ${label}`
-    const text = `Mira ${label} en ${storeName}: ${url}`
+    const text = `Mira ${label} en ${storeName}`
     return { url, title, text, kind: 'category' }
   }
 
   if (path.endsWith('/contacto')) {
     const url = absoluteShareUrl(path)
     const title = storeName
-    const text = `Contacto de ${storeName}: ${url}`
+    const text = `Contacto de ${storeName}`
     return { url, title, text, kind: 'contact' }
   }
 
   if (path.includes('/carrito')) {
     const url = absoluteShareUrl(base)
     const title = storeName
-    const text = `¡Compra aquí! Mira el catálogo de ${storeName}: ${url}`
+    const text = `¡Compra aquí! Mira el catálogo de ${storeName}`
     return { url, title, text, kind: 'store' }
   }
 
   const url = absoluteShareUrl(path.startsWith(base) ? path : base)
   const title = storeName
-  const text = `¡Compra aquí! Mira el catálogo de ${storeName}: ${url}`
+  const text = `¡Compra aquí! Mira el catálogo de ${storeName}`
   return { url, title, text, kind: 'store' }
 }
 
@@ -170,6 +170,6 @@ export async function shareOrCopyUrl(options: {
     }
   }
 
-  const copied = await copyToClipboard(options.text.trim())
+  const copied = await copyToClipboard(`${options.text.trim()} ${options.url}`)
   return copied ? 'copied' : 'failed'
 }
