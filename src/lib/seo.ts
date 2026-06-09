@@ -1,3 +1,4 @@
+import { resolveSiteOrigin } from './env'
 import { stripHtmlToText } from './descriptionHtml'
 import { imageSrc } from './format'
 import { getProductImages } from './productImages'
@@ -26,10 +27,7 @@ const DEFAULT_LOCALE = 'es_MX'
 const META_DESCRIPTION_MAX = 160
 
 export function getSiteOrigin(): string {
-  const fromEnv = import.meta.env.VITE_SITE_URL?.trim()
-  if (fromEnv) return fromEnv.replace(/\/+$/, '')
-  if (typeof window !== 'undefined') return window.location.origin
-  return ''
+  return resolveSiteOrigin()
 }
 
 export function absoluteUrl(path: string): string {
@@ -160,13 +158,17 @@ export function buildStoreCategorySeo(
   branding: StoreBranding,
   categoryLabel: string,
   canonicalPath: string,
+  categoryImage?: string | null,
 ): PageSeoConfig {
   const storeName = branding.store_name.trim() || company
   const description = truncateDescription(
     `${categoryLabel} — catálogo de ${storeName}.`,
   )
   const url = absoluteUrl(canonicalPath)
-  const image = resolveStoreShareImage(branding.logo) ?? absoluteUrl('/og/home.jpg')
+  const image =
+    resolveShareImageUrl(categoryImage) ??
+    resolveStoreShareImage(branding.logo) ??
+    absoluteUrl('/og/home.jpg')
 
   return {
     title: `${storeName} - ${categoryLabel}`,

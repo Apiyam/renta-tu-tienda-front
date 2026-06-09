@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import { useParams, useRouter } from 'next/navigation'
 import { SfButton, SfIconArrowBack } from '@storefront-ui/react'
 import { StoreLoaderBar } from '../components/store/StoreLoader'
 import { ProductDetailView } from '../components/store/ProductDetailView'
@@ -8,14 +10,13 @@ import { fetchProducts } from '../lib/api'
 import { useCart } from '../lib/cart'
 import type { Product } from '../lib/types'
 import { useStoreShell } from '../lib/storeShell'
-import { StoreSeoHead } from '../components/store/StoreSeoHead'
-import { buildStoreProductSeo } from '../lib/seo'
 import { usePostHog } from '@posthog/react'
 
 export function StoreProductPage() {
-  const { productId } = useParams<{ productId: string }>()
+  const params = useParams<{ productId: string }>()
+  const productId = params.productId
   const { company, branding, showToast } = useStoreShell()
-  const navigate = useNavigate()
+  const router = useRouter()
   const { addItem } = useCart()
   const posthog = usePostHog()
   const [loading, setLoading] = useState(true)
@@ -25,10 +26,10 @@ export function StoreProductPage() {
   const catalogPath = company ? `/${company}` : '/'
 
   const goBack = () => {
-    if (window.history.length > 1) {
-      navigate(-1)
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      router.back()
     } else {
-      navigate(catalogPath)
+      router.push(catalogPath)
     }
   }
 
@@ -70,19 +71,11 @@ export function StoreProductPage() {
     } finally {
       setLoading(false)
     }
-  }, [company, productId])
+  }, [company, productId, posthog])
 
   useEffect(() => {
     loadData()
   }, [loadData])
-
-  const seoConfig = useMemo(
-    () =>
-      company && branding && product
-        ? buildStoreProductSeo(company, branding, product)
-        : null,
-    [company, branding, product],
-  )
 
   const backBar = (
     <div className="bg-white border-b border-neutral-200 px-2 py-2">
@@ -104,13 +97,12 @@ export function StoreProductPage() {
 
   return (
     <div className="md:h-full md:overflow-y-auto">
-      <StoreSeoHead config={seoConfig} />
       {backBar}
 
       {error ? (
         <div className="p-4">
           <ErrorAlert message={error} onRetry={loadData} />
-          <SfButton className="mt-4 w-full" variant="secondary" onClick={() => navigate(catalogPath)}>
+          <SfButton className="mt-4 w-full" variant="secondary" onClick={() => router.push(catalogPath)}>
             Ir al catálogo
           </SfButton>
         </div>

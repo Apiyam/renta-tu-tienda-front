@@ -1,6 +1,6 @@
-import { useEffect, useMemo } from 'react'
-import { StoreSeoHead } from '../components/store/StoreSeoHead'
-import { buildHomeSeo } from '../lib/seo'
+'use client'
+
+import { useEffect } from 'react'
 import { LandingNavbar } from '../landing/components/LandingNavbar'
 import { LandingHero } from '../landing/components/LandingHero'
 import { LandingStats } from '../landing/components/LandingStats'
@@ -13,13 +13,6 @@ import { LandingFooter } from '../landing/components/LandingFooter'
 import { landingPhotos } from '../landing/constants'
 
 export function LandingPage() {
-  const seoConfig = useMemo(
-    () => ({
-      ...buildHomeSeo(),
-    }),
-    [],
-  )
-
   useEffect(() => {
     const preload = document.createElement('link')
     preload.rel = 'preload'
@@ -31,7 +24,6 @@ export function LandingPage() {
 
   return (
     <div className="landing-page min-h-dvh bg-landing-warm text-landing-ink">
-      <StoreSeoHead config={seoConfig} />
       <LandingNavbar />
       <main>
         <LandingHero />

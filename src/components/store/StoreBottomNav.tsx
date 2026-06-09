@@ -1,7 +1,13 @@
+'use client'
+
+import { useMemo } from 'react'
 import { SfButton, SfIconHome, SfIconContactSupport, SfIconShoppingCart } from '@storefront-ui/react'
-import { Link, useLocation } from 'react-router-dom'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useCart } from '../../lib/cart'
 import { formatCartBadge } from '../../lib/cartBadge'
+import { resolveCatalogEntryPath } from '../../lib/catalogEntry'
+import { useStoreShell } from '../../lib/storeShell'
 
 function whatsappUrl(phone: string) {
   const digits = phone.replace(/\D/g, '')
@@ -32,14 +38,32 @@ export function StoreBottomNav({
   showWhatsApp = false,
   onCartClick,
 }: StoreBottomNavProps) {
-  const location = useLocation()
+  const pathname = usePathname()
+  const { branding, catalogData } = useStoreShell()
   const { totalItems } = useCart()
   const base = companySlug ? `/${companySlug}` : ''
-  const catalogPath = base
+  const categories = catalogData?.categories ?? []
+  const allSubcategories = catalogData?.allSubcategories ?? []
+  const hasFeaturedProducts = catalogData?.hasFeaturedProducts ?? false
+  const catalogPath = useMemo(
+    () =>
+      companySlug
+        ? resolveCatalogEntryPath(
+            companySlug,
+            branding?.catalogSettings,
+            hasFeaturedProducts,
+            categories,
+            allSubcategories,
+          )
+        : '',
+    [companySlug, branding?.catalogSettings, hasFeaturedProducts, categories, allSubcategories],
+  )
   const contactPath = `${base}/contacto`
   const isCatalog =
-    location.pathname === catalogPath || location.pathname.startsWith(`${catalogPath}/producto/`)
-  const isContact = location.pathname === contactPath
+    pathname === catalogPath ||
+    pathname.startsWith(`${base}/producto/`) ||
+    pathname.startsWith(`${base}/categoria/`)
+  const isContact = pathname === contactPath
   const cartBadge = formatCartBadge(totalItems)
   const wa = showWhatsApp && whatsapp ? whatsappUrl(whatsapp) : ''
 
@@ -53,7 +77,7 @@ export function StoreBottomNav({
         className="grid items-center h-16 max-w-lg md:max-w-none lg:max-w-7xl mx-auto px-2 md:px-6"
         style={{ gridTemplateColumns: `repeat(${itemCount}, minmax(0, 1fr))` }}
       >
-        <Link to={catalogPath} className={navItemClass}>
+        <Link href={catalogPath} className={navItemClass}>
           <SfButton
             variant="tertiary"
             square
@@ -67,7 +91,7 @@ export function StoreBottomNav({
           </span>
         </Link>
 
-        <Link to={contactPath} className={navItemClass}>
+        <Link href={contactPath} className={navItemClass}>
           <SfButton
             variant="tertiary"
             square

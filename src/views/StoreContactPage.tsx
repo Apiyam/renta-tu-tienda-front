@@ -1,3 +1,5 @@
+'use client'
+
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   SfIconCall,
@@ -16,9 +18,7 @@ import { useStoreShell } from '../lib/storeShell'
 import { ContactSectionCard } from '../components/store/ContactSectionCard'
 import { ProductImageGallery } from '../components/store/ProductImageGallery'
 import { ProductImage } from '../components/store/ProductImage'
-import { StoreSeoHead } from '../components/store/StoreSeoHead'
 import { StoreOpenYourStoreCta } from '../components/store/StoreOpenYourStoreCta'
-import { buildStoreContactSeo } from '../lib/seo'
 
 
 export function StoreContactPage() {
@@ -49,11 +49,6 @@ export function StoreContactPage() {
     loadData()
   }, [loadData])
 
-  const seoConfig = useMemo(
-    () => (company && contact ? buildStoreContactSeo(company, contact) : null),
-    [company, contact],
-  )
-
   if (loading) {
     return (
       <>
@@ -65,7 +60,6 @@ export function StoreContactPage() {
 
   return (
     <div className="md:h-full md:overflow-y-auto">
-      <StoreSeoHead config={seoConfig} />
       {error ? <ErrorAlert message={error} onRetry={loadData} /> : null}
 
       {!error && contact ? (

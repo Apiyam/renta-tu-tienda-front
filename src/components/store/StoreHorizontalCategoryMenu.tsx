@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Category, Subcategory } from '../../lib/types'
 import { FEATURED_CATEGORY_ID } from '../../lib/catalogFilters'
 import { sortByCatalogPriority } from '../../lib/catalogOrder'
+import { resolveCategoryMenuEntries, type CategoryMenuEntry } from '../../lib/categoryMenuOrder'
+import { useStoreShell } from '../../lib/storeShell'
+import { FeaturedCategoryBadge } from './FeaturedCategoryBadge'
 
-type MenuKey = 'featured' | 'all' | number
+type MenuKey = string
 
 interface StoreHorizontalCategoryMenuProps {
   categories: Category[]
@@ -53,6 +56,7 @@ export function StoreHorizontalCategoryMenu({
   onCategorySelect,
   onSubcategorySelect,
 }: StoreHorizontalCategoryMenuProps) {
+  const { branding } = useStoreShell()
   const barRef = useRef<HTMLElement>(null)
   const dropdownRef = useRef<HTMLUListElement>(null)
   const tabRefs = useRef<Map<MenuKey, HTMLLIElement>>(new Map())
@@ -62,6 +66,16 @@ export function StoreHorizontalCategoryMenu({
   const [openCategoryId, setOpenCategoryId] = useState<number | null>(null)
   const [openSubs, setOpenSubs] = useState<Subcategory[]>([])
   const [menuPos, setMenuPos] = useState<MenuPosition | null>(null)
+
+  const menuEntries = useMemo(
+    () =>
+      resolveCategoryMenuEntries(
+        branding?.catalogSettings?.categoryMenuOrder,
+        categories,
+        hasFeaturedProducts,
+      ),
+    [branding?.catalogSettings?.categoryMenuOrder, categories, hasFeaturedProducts],
+  )
 
   const clearCloseTimer = useCallback(() => {
     if (closeTimerRef.current != null) {
@@ -156,19 +170,19 @@ export function StoreHorizontalCategoryMenu({
     closeDropdown()
   }
 
-  const renderTab = (
-    key: MenuKey,
-    label: string,
-    categoryId: number | null,
-    hasSubs: boolean,
-    subs: Subcategory[] = [],
-  ) => {
+  const renderTab = (entry: CategoryMenuEntry) => {
+    const { key, categoryId, label, isFeatured } = entry
+    const subs =
+      categoryId != null && categoryId !== FEATURED_CATEGORY_ID
+        ? sortByCatalogPriority(allSubcategories.filter((sub) => sub.category_id === categoryId))
+        : []
+    const hasSubs = subs.length > 0
     const active = isTabActive(categoryId)
     const dropdownOpen = openKey === key
 
     return (
       <li
-        key={String(key)}
+        key={key}
         ref={(el) => {
           if (el) tabRefs.current.set(key, el)
           else tabRefs.current.delete(key)
@@ -184,9 +198,13 @@ export function StoreHorizontalCategoryMenu({
         <button
           type="button"
           className={`relative flex h-12 items-center gap-1.5 whitespace-nowrap px-5 text-sm font-medium transition-colors ${
-            active || dropdownOpen
-              ? 'bg-[var(--store-primary)] text-white'
-              : 'text-white/90 hover:bg-white/10 hover:text-white'
+            isFeatured
+              ? active || dropdownOpen
+                ? 'text-white'
+                : 'text-white/90 hover:text-white'
+              : active || dropdownOpen
+                ? 'bg-[var(--store-primary)] text-white'
+                : 'text-white/90 hover:bg-white/10 hover:text-white'
           }`}
           aria-expanded={hasSubs ? dropdownOpen : undefined}
           aria-haspopup={hasSubs ? 'menu' : undefined}
@@ -200,7 +218,13 @@ export function StoreHorizontalCategoryMenu({
             }
           }}
         >
-          <span>{label}</span>
+          {isFeatured ? (
+            <span className={active || dropdownOpen ? 'rounded-md ring-2 ring-white ring-offset-1 ring-offset-neutral-900' : ''}>
+              <FeaturedCategoryBadge />
+            </span>
+          ) : (
+            <span>{label}</span>
+          )}
           {hasSubs ? (
             <ChevronDownIcon
               className={`h-4 w-4 opacity-80 transition-transform ${dropdownOpen ? 'rotate-180' : ''}`}
@@ -270,16 +294,7 @@ export function StoreHorizontalCategoryMenu({
         aria-label="Categorías"
       >
         <ul className="flex items-stretch overflow-x-auto overflow-y-visible scrollbar-hide px-1">
-          {hasFeaturedProducts
-            ? renderTab('featured', 'Destacados', FEATURED_CATEGORY_ID, false)
-            : null}
-          {renderTab('all', 'Todos', null, false)}
-          {categories.map((category) => {
-            const subs = sortByCatalogPriority(
-              allSubcategories.filter((s) => s.category_id === category.id),
-            )
-            return renderTab(category.id, category.name, category.id, subs.length > 0, subs)
-          })}
+          {menuEntries.map((entry) => renderTab(entry))}
         </ul>
       </nav>
       {dropdownPortal}

@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Outlet, useLocation, useParams } from 'react-router-dom'
+'use client'
+
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { usePathname, useParams } from 'next/navigation'
 import { StoreLoaderBar } from './StoreLoader'
 import { StoreHeader } from './StoreHeader'
 import { StoreBottomNav } from './StoreBottomNav'
@@ -19,7 +21,7 @@ import { useMediaQuery } from '../../hooks/useMediaQuery'
 const STORE_SHELL_CLASS =
   'store-shell w-full max-w-lg mx-auto shadow-xl md:max-w-none md:w-full lg:max-w-7xl md:shadow-2xl md:border-x md:border-neutral-200/80'
 
-function StoreLayoutFrame() {
+function StoreLayoutFrame({ children }: { children: ReactNode }) {
   const {
     company,
     branding,
@@ -35,8 +37,8 @@ function StoreLayoutFrame() {
     dismissToast,
   } = useStoreShell()
   const isDesktop = useMediaQuery('(min-width: 768px)')
-  const location = useLocation()
-  const isContactPage = location.pathname.endsWith('/contacto')
+  const pathname = usePathname()
+  const isContactPage = pathname.endsWith('/contacto')
 
   if (brandingLoading) {
     return (
@@ -69,7 +71,7 @@ function StoreLayoutFrame() {
           />
 
           <main className="flex-1 min-h-0 flex flex-col md:overflow-hidden">
-            <Outlet />
+            {children}
             {!isContactPage ? (
               <div className="md:hidden">
                 <StoreOpenYourStoreCta variant="footer" />
@@ -118,8 +120,9 @@ function StoreLayoutFrame() {
   )
 }
 
-export function StoreLayout() {
-  const { company } = useParams<{ company: string }>()
+export function StoreLayout({ children }: { children: ReactNode }) {
+  const params = useParams<{ company: string }>()
+  const company = params.company
   const [branding, setBranding] = useState<StoreBranding | null>(null)
   const [brandingLoading, setBrandingLoading] = useState(true)
   const [brandingError, setBrandingError] = useState<string | null>(null)
@@ -172,7 +175,7 @@ export function StoreLayout() {
       paymentMethods={paymentMethods}
       shippingMethods={shippingMethods}
     >
-      <StoreLayoutFrame />
+      <StoreLayoutFrame>{children}</StoreLayoutFrame>
     </StoreShellProvider>
   )
 }

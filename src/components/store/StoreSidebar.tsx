@@ -1,5 +1,8 @@
-import type { ReactNode } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+'use client'
+
+import { useMemo, type ReactNode } from 'react'
+import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
 import {
   SfIconContactSupport,
   SfIconDelete,
@@ -10,6 +13,7 @@ import { useCart } from '../../lib/cart'
 import { formatCartBadge } from '../../lib/cartBadge'
 import { countActiveFilters, SORT_OPTIONS } from '../../lib/sortProducts'
 import { resolveCatalogDefaults } from '../../lib/catalogSettings'
+import { resolveCatalogEntryPath } from '../../lib/catalogEntry'
 import { catalogCategoryPath } from '../../lib/catalogSlugs'
 import { useStoreShell } from '../../lib/storeShell'
 
@@ -65,15 +69,15 @@ function SidebarNavLink({
   }
 
   return (
-    <Link to={to!} className={className}>
+    <Link href={to!} className={className}>
       {content}
     </Link>
   )
 }
 
 export function StoreSidebar() {
-  const location = useLocation()
-  const navigate = useNavigate()
+  const pathname = usePathname()
+  const router = useRouter()
   const { totalItems } = useCart()
   const {
     company,
@@ -85,23 +89,38 @@ export function StoreSidebar() {
   } = useStoreShell()
 
   const base = company ? `/${company}` : ''
-  const catalogPath = base
+  const categories = catalogData?.categories ?? []
+  const allSubcategories = catalogData?.allSubcategories ?? []
+  const hasFeaturedProducts = catalogData?.hasFeaturedProducts ?? false
+  const catalogPath = useMemo(
+    () =>
+      company
+        ? resolveCatalogEntryPath(
+            company,
+            branding?.catalogSettings,
+            hasFeaturedProducts,
+            categories,
+            allSubcategories,
+          )
+        : '',
+    [company, branding?.catalogSettings, hasFeaturedProducts, categories, allSubcategories],
+  )
   const contactPath = `${base}/contacto`
   const cartPath = `${base}/carrito`
   const isCatalog =
-    location.pathname === catalogPath ||
-    location.pathname.startsWith(`${catalogPath}/producto/`) ||
-    location.pathname.startsWith(`${catalogPath}/categoria/`)
-  const isContact = location.pathname === contactPath
-  const isCart = location.pathname === cartPath || location.pathname.startsWith(`${cartPath}/`)
+    pathname === catalogPath ||
+    pathname.startsWith(`${catalogPath}/producto/`) ||
+    pathname.startsWith(`${catalogPath}/categoria/`)
+  const isContact = pathname === contactPath
+  const isCart = pathname === cartPath || pathname.startsWith(`${cartPath}/`)
   const cartBadge = formatCartBadge(totalItems)
 
   const storeName = branding?.store_name || company || 'Tienda'
   const { categoryId, subcategoryId, sortBy } = catalogSelection
   const catalogDefaults = resolveCatalogDefaults(
     branding?.catalogSettings ?? null,
-    catalogData?.hasFeaturedProducts ?? false,
-    catalogData?.categories ?? [],
+    hasFeaturedProducts,
+    categories,
   )
   const hasActiveFilters = countActiveFilters(categoryId, subcategoryId, sortBy, {
     categoryId: catalogDefaults.defaultCategoryId,
@@ -109,7 +128,7 @@ export function StoreSidebar() {
   })
 
   const goCatalog = () => {
-    if (!isCatalog) navigate(catalogPath)
+    if (!isCatalog) router.push(catalogPath)
   }
 
   return (
@@ -119,7 +138,7 @@ export function StoreSidebar() {
     >
       <div className="flex min-h-full flex-col">
         <div className="border-b border-neutral-200/80 px-4 py-4">
-          <Link to={catalogPath} className="flex items-center gap-2.5 no-underline group min-w-0">
+          <Link href={catalogPath} className="flex items-center gap-2.5 no-underline group min-w-0">
             {branding?.logo ? (
               <span className="flex h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-neutral-200/80">
                 <img src={branding.logo} alt="" className="h-full w-full object-contain p-0.5" />
@@ -197,7 +216,7 @@ export function StoreSidebar() {
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm font-medium text-neutral-700 transition-colors hover:border-neutral-300 hover:bg-neutral-50"
               onClick={() => {
                 clearCatalogFilters()
-                navigate(
+                router.push(
                   catalogCategoryPath(
                     company,
                     catalogDefaults.defaultCategoryId,

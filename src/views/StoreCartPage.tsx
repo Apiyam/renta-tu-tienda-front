@@ -1,4 +1,7 @@
-import { Link, useNavigate } from 'react-router-dom'
+'use client'
+
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { SfButton, SfIconArrowBack } from '@storefront-ui/react'
 import { CartPanel } from '../components/store/CartPanel'
 import { useCart } from '../lib/cart'
@@ -7,7 +10,7 @@ import { usePostHog } from '@posthog/react'
 
 export function StoreCartPage() {
   const { company, branding } = useStoreShell()
-  const navigate = useNavigate()
+  const router = useRouter()
   const { items } = useCart()
   const posthog = usePostHog()
 
@@ -21,13 +24,13 @@ export function StoreCartPage() {
           variant="tertiary"
           className="mb-4 -ml-2 md:hidden"
           slotPrefix={<SfIconArrowBack />}
-          onClick={() => navigate(base)}
+          onClick={() => router.push(base)}
         >
           Seguir comprando
         </SfButton>
 
         <Link
-          to={base}
+          href={base}
           className="hidden md:inline-flex items-center gap-1 text-sm font-medium text-neutral-600 hover:text-neutral-900 mb-6 no-underline"
         >
           ← Seguir comprando
@@ -41,7 +44,7 @@ export function StoreCartPage() {
                 item_count: items.length,
                 store: company,
               })
-              navigate(checkoutPath)
+              router.push(checkoutPath)
             }
           }}
         />

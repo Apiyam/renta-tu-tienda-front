@@ -1,7 +1,11 @@
+import { useMemo } from 'react'
 import { SfChip } from '@storefront-ui/react'
 import type { Category } from '../../lib/types'
 import { imageSrc } from '../../lib/format'
 import { FEATURED_CATEGORY_ID } from '../../lib/catalogFilters'
+import { resolveCategoryMenuEntries } from '../../lib/categoryMenuOrder'
+import { useStoreShell } from '../../lib/storeShell'
+import { FeaturedCategoryBadge } from './FeaturedCategoryBadge'
 
 interface CategoryScrollerProps {
   categories: Category[]
@@ -16,55 +20,62 @@ export function CategoryScroller({
   hasFeaturedProducts,
   onSelect,
 }: CategoryScrollerProps) {
+  const { branding } = useStoreShell()
+
+  const menuEntries = useMemo(
+    () =>
+      resolveCategoryMenuEntries(
+        branding?.catalogSettings?.categoryMenuOrder,
+        categories,
+        hasFeaturedProducts,
+      ),
+    [branding?.catalogSettings?.categoryMenuOrder, categories, hasFeaturedProducts],
+  )
+
   return (
     <section className="bg-white border-b border-neutral-100 md:hidden">
       <p className="px-4 md:px-6 pt-2 typography-text-xs font-semibold text-neutral-500 uppercase tracking-wide">
         Categorías
       </p>
       <section className="flex items-center gap-2 overflow-x-auto scrollbar-hide px-4 md:px-6 py-3">
-        {hasFeaturedProducts ? (
-          <SfChip
-            size="sm"
-            className={`store-filter-chip ${selectedId === FEATURED_CATEGORY_ID ? 'ring-2 ring-[var(--store-primary)]' : ''}`}
-            inputProps={{
-              checked: selectedId === FEATURED_CATEGORY_ID,
-              name: 'category-filter',
-              onChange: () => onSelect(FEATURED_CATEGORY_ID),
-            }}
-          >
-            Destacados
-          </SfChip>
-        ) : null}
-        <SfChip
-          size="sm"
-          className={`store-filter-chip ${selectedId === null ? 'ring-2 ring-[var(--store-primary)]' : ''}`}
-          inputProps={{
-            checked: selectedId === null,
-            name: 'category-filter',
-            onChange: () => onSelect(null),
-          }}
-        >
-          Todos
-        </SfChip>
-        {categories.map((category) => {
-          const img = imageSrc(category.image_base64)
+        {menuEntries.map((entry) => {
+          const active = selectedId === entry.categoryId
+          const label = entry.label === 'Todos' ? 'Todos' : entry.label
+
+          if (entry.isFeatured) {
+            return (
+              <button
+                key={entry.key}
+                type="button"
+                className={`shrink-0 rounded-full transition-transform active:scale-95 ${
+                  active ? 'ring-2 ring-[var(--store-primary)] ring-offset-1' : ''
+                }`}
+                onClick={() => onSelect(FEATURED_CATEGORY_ID)}
+              >
+                <FeaturedCategoryBadge active={false} className="px-3 py-1.5 text-xs" />
+              </button>
+            )
+          }
+
+          const img = entry.category ? imageSrc(entry.category.image_base64) : null
+
           return (
             <SfChip
-              key={category.id}
+              key={entry.key}
               size="sm"
-              className={`store-filter-chip ${selectedId === category.id ? 'ring-2 ring-[var(--store-primary)]' : ''}`}
+              className={`store-filter-chip ${active ? 'ring-2 ring-[var(--store-primary)]' : ''}`}
               slotPrefix={
                 img ? (
                   <img src={img} alt="" className="w-5 h-5 rounded-full object-cover" />
                 ) : undefined
               }
               inputProps={{
-                checked: selectedId === category.id,
+                checked: active,
                 name: 'category-filter',
-                onChange: () => onSelect(category.id),
+                onChange: () => onSelect(entry.categoryId),
               }}
             >
-              {category.name}
+              {label}
             </SfChip>
           )
         })}

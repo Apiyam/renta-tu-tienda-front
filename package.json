@@ -2,11 +2,11 @@
   "name": "apistore-frontend",
   "private": true,
   "version": "0.0.0",
-  "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "preview": "vite preview",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
     "favicons": "node scripts/generate-favicons.mjs",
     "landing:images": "node scripts/optimize-landing-images.mjs",
     "og:home": "node scripts/generate-og-home.mjs"
@@ -17,25 +17,22 @@
     "@storefront-ui/shared": "^3.1.0",
     "@supabase/supabase-js": "^2.106.2",
     "@vercel/analytics": "^2.0.1",
-    "@vercel/functions": "^3.6.2",
-    "@vercel/node": "^5.8.12",
+    "next": "^15.1.7",
     "posthog-js": "^1.382.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-router-dom": "^7.6.0",
-    "react-use": "^17.6.0"
+    "react-use": "^17.6.0",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@storefront-ui/typography": "^3.1.0",
+    "@tailwindcss/postcss": "^4.3.0",
     "@tailwindcss/typography": "^0.5.19",
-    "@tailwindcss/vite": "^4.3.0",
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
-    "@vitejs/plugin-react": "^5.0.0",
     "sharp": "^0.34.5",
     "tailwindcss": "^4.3.0",
-    "typescript": "~5.8.3",
-    "vite": "^8.0.12"
+    "typescript": "~5.8.3"
   }
 }

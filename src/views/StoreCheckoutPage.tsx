@@ -1,5 +1,7 @@
+'use client'
+
 import { useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useRouter } from 'next/navigation'
 import { CheckoutForm } from '../components/store/CheckoutForm'
 import { useCart } from '../lib/cart'
 import { useStoreShell } from '../lib/storeShell'
@@ -12,7 +14,7 @@ export function StoreCheckoutPage() {
     shippingMethods,
     showToast,
   } = useStoreShell()
-  const navigate = useNavigate()
+  const router = useRouter()
   const { items } = useCart()
 
   const base = company ? `/${company}` : '/'
@@ -20,9 +22,9 @@ export function StoreCheckoutPage() {
 
   useEffect(() => {
     if (items.length === 0) {
-      navigate(cartPath, { replace: true })
+      router.replace(cartPath)
     }
-  }, [items.length, navigate, cartPath])
+  }, [items.length, router, cartPath])
 
   if (items.length === 0) {
     return null
@@ -37,10 +39,10 @@ export function StoreCheckoutPage() {
           businessWhatsapp={branding?.whatsapp ?? null}
           paymentMethods={paymentMethods}
           shippingMethods={shippingMethods}
-          onBack={() => navigate(cartPath)}
+          onBack={() => router.push(cartPath)}
           onSuccess={() => {
             showToast('Pedido enviado')
-            navigate(base)
+            router.push(base)
           }}
         />
       </div>

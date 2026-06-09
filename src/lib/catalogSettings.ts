@@ -4,6 +4,7 @@ import type { ProductSort } from './sortProducts'
 export type StoreCatalogSettings = {
   defaultCategoryId: number | null
   defaultSort: ProductSort
+  categoryMenuOrder?: string[] | null
 }
 
 export const DEFAULT_STORE_CATALOG_SETTINGS: StoreCatalogSettings = {
@@ -37,7 +38,14 @@ export function parseCatalogSettingsFromConfig(raw: unknown): StoreCatalogSettin
   const sortRaw = String(catalog.defaultSort || 'price_asc') as ProductSort
   const defaultSort = VALID_SORTS.has(sortRaw) ? sortRaw : 'price_asc'
 
-  return { defaultCategoryId, defaultSort }
+  let categoryMenuOrder: string[] | null = null
+  if (Array.isArray(catalog.categoryMenuOrder)) {
+    categoryMenuOrder = catalog.categoryMenuOrder.filter(
+      (item): item is string => typeof item === 'string' && item.trim().length > 0,
+    )
+  }
+
+  return { defaultCategoryId, defaultSort, categoryMenuOrder }
 }
 
 export function resolveCatalogDefaults(

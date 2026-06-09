@@ -1,5 +1,7 @@
+'use client'
+
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import Link from 'next/link'
 import { BRAND_NAME } from '../constants'
 import { getDashLoginUrl } from '../links'
 import { IconClose, IconMenu } from './LandingIcons'
@@ -18,7 +20,7 @@ export function LandingNavbar() {
   return (
     <header className="fixed inset-x-0 top-0 z-[1100] border-b border-white/10 bg-landing-ink/72 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 md:px-8">
-        <Link to="/" className="flex items-center gap-2.5 no-underline">
+        <Link href="/" className="flex items-center gap-2.5 no-underline">
           <img
             src="/logo.png"
             alt={BRAND_NAME}

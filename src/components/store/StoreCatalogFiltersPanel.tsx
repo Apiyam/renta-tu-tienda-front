@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
+import { useMemo } from 'react'
 import { SfButton, SfChip, SfIconDelete } from '@storefront-ui/react'
 import type { Category, Subcategory } from '../../lib/types'
-import { sortByCatalogPriority } from '../../lib/catalogOrder'
+import { resolveCategoryMenuEntries } from '../../lib/categoryMenuOrder'
 import { imageSrc } from '../../lib/format'
-import { FEATURED_CATEGORY_ID } from '../../lib/catalogFilters'
 import { countActiveFilters, SORT_OPTIONS, type ProductSort } from '../../lib/sortProducts'
+import { useStoreShell } from '../../lib/storeShell'
+import { FeaturedCategoryBadge } from './FeaturedCategoryBadge'
 
 export interface StoreCatalogFiltersPanelProps {
   categories: Category[]
@@ -56,13 +58,29 @@ function SidebarCategoryButton({
   active,
   label,
   image,
+  isFeatured = false,
   onClick,
 }: {
   active: boolean
   label: string
   image?: string | null
+  isFeatured?: boolean
   onClick: () => void
 }) {
+  if (isFeatured) {
+    return (
+      <button
+        type="button"
+        className={`flex w-full items-center rounded-xl px-3 py-2.5 text-left transition-colors ${
+          active ? 'ring-2 ring-[var(--store-primary)] ring-offset-1' : 'hover:bg-white/70'
+        }`}
+        onClick={onClick}
+      >
+        <FeaturedCategoryBadge active={false} className="px-3 py-1.5 text-xs" />
+      </button>
+    )
+  }
+
   return (
     <button
       type="button"
@@ -101,14 +119,30 @@ function DrawerChip({
   label,
   image,
   name,
+  isFeatured = false,
   onChange,
 }: {
   active: boolean
   label: string
   image?: string | null
   name: string
+  isFeatured?: boolean
   onChange: () => void
 }) {
+  if (isFeatured) {
+    return (
+      <button
+        type="button"
+        className={`shrink-0 rounded-full transition-transform active:scale-95 ${
+          active ? 'ring-2 ring-[var(--store-primary)] ring-offset-1' : ''
+        }`}
+        onClick={onChange}
+      >
+        <FeaturedCategoryBadge active={false} className="px-3 py-1.5 text-xs" />
+      </button>
+    )
+  }
+
   return (
     <SfChip
       size="sm"
@@ -142,21 +176,27 @@ export function StoreCatalogFiltersPanel({
   variant = 'drawer',
   onApply,
 }: StoreCatalogFiltersPanelProps) {
+  const { branding } = useStoreShell()
   const hasActiveFilters =
     countActiveFilters(selectedCategoryId, selectedSubcategoryId, sortBy, filterDefaults) > 0
 
-  const categoryItems: { id: number | null; label: string; image?: string | null }[] = []
-  if (hasFeaturedProducts) {
-    categoryItems.push({ id: FEATURED_CATEGORY_ID, label: 'Destacados' })
-  }
-  categoryItems.push({ id: null, label: 'Todos los productos' })
-  for (const category of sortByCatalogPriority(categories)) {
-    categoryItems.push({
-      id: category.id,
-      label: category.name,
-      image: imageSrc(category.image_base64),
-    })
-  }
+  const categoryItems = useMemo(() => {
+    return resolveCategoryMenuEntries(
+      branding?.catalogSettings?.categoryMenuOrder,
+      categories,
+      hasFeaturedProducts ?? false,
+    ).map((entry) => ({
+      id: entry.categoryId,
+      label: entry.label === 'Todos' ? 'Todos los productos' : entry.label,
+      image: entry.category ? imageSrc(entry.category.image_base64) : null,
+      isFeatured: entry.isFeatured,
+      key: entry.key,
+    }))
+  }, [
+    branding?.catalogSettings?.categoryMenuOrder,
+    categories,
+    hasFeaturedProducts,
+  ])
 
   const sortControl =
     variant === 'sidebar' ? (
@@ -201,10 +241,11 @@ export function StoreCatalogFiltersPanel({
       <nav className="space-y-1" aria-label="Categorías">
         {categoryItems.map((item) => (
           <SidebarCategoryButton
-            key={item.id ?? 'all'}
+            key={item.key}
             active={selectedCategoryId === item.id}
             label={item.label}
             image={item.image}
+            isFeatured={item.isFeatured}
             onClick={() => onCategorySelect(item.id)}
           />
         ))}
@@ -213,10 +254,11 @@ export function StoreCatalogFiltersPanel({
       <div className="flex flex-wrap gap-2">
         {categoryItems.map((item) => (
           <DrawerChip
-            key={item.id ?? 'all'}
+            key={item.key}
             active={selectedCategoryId === item.id}
             label={item.label === 'Todos los productos' ? 'Todos' : item.label}
             image={item.image}
+            isFeatured={item.isFeatured}
             name="drawer-category"
             onChange={() => onCategorySelect(item.id)}
           />

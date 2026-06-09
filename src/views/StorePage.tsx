@@ -1,5 +1,7 @@
+'use client'
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useParams, useRouter } from 'next/navigation'
 import { StoreLoaderBar } from '../components/store/StoreLoader'
 import { fetchCategories, fetchProducts, fetchSubcategories } from '../lib/api'
 import { useCart } from '../lib/cart'
@@ -15,9 +17,9 @@ import { loadCatalogListState, productDetailPath, saveCatalogListState } from '.
 import { sortByCatalogPriority } from '../lib/catalogOrder'
 import { resolveCatalogDefaults } from '../lib/catalogSettings'
 import {
+  ALL_CATEGORY_SLUG,
   catalogCategoryPath,
   resolveCategoryIdFromSlug,
-  resolveCategorySeoLabel,
   resolveSubcategoryIdFromSlug,
 } from '../lib/catalogSlugs'
 import { StoreFiltersDrawer } from '../components/store/StoreFiltersDrawer'
@@ -29,9 +31,7 @@ import {
   type ProductCategorySection,
 } from '../lib/sortProducts'
 import { useStoreShell } from '../lib/storeShell'
-import { StoreSeoHead } from '../components/store/StoreSeoHead'
 import { StoreOpenYourStoreCta } from '../components/store/StoreOpenYourStoreCta'
-import { buildStoreCatalogSeo, buildStoreCategorySeo } from '../lib/seo'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 
 function resolveCatalogTitle(
@@ -71,12 +71,10 @@ export function StorePage() {
     clearCatalogFilters,
     showToast,
   } = useStoreShell()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const { categorySlug, subcategorySlug } = useParams<{
-    categorySlug?: string
-    subcategorySlug?: string
-  }>()
+  const router = useRouter()
+  const params = useParams<{ categorySlug?: string; subcategorySlug?: string }>()
+  const categorySlug = params.categorySlug
+  const subcategorySlug = params.subcategorySlug
   const { addItem } = useCart()
   const isDesktop = useMediaQuery('(min-width: 768px)')
   const [loading, setLoading] = useState(true)
@@ -144,11 +142,11 @@ export function StorePage() {
   const goToCategory = useCallback(
     (categoryId: number | null, subcategoryId: number | null = null) => {
       if (!company) return
-      navigate(
+      router.push(
         catalogCategoryPath(company, categoryId, categories, subcategoryId, allSubcategories),
       )
     },
-    [company, categories, allSubcategories, navigate],
+    [company, categories, allSubcategories, router],
   )
 
   const handleCategorySelect = useCallback(
@@ -168,7 +166,7 @@ export function StorePage() {
   const handleClearFilters = useCallback(() => {
     clearCatalogFilters()
     if (!company) return
-    navigate(
+    router.push(
       catalogCategoryPath(
         company,
         catalogDefaults.defaultCategoryId,
@@ -177,7 +175,7 @@ export function StorePage() {
         allSubcategories,
       ),
     )
-  }, [clearCatalogFilters, company, navigate, catalogDefaults, categories, allSubcategories])
+  }, [clearCatalogFilters, company, router, catalogDefaults, categories, allSubcategories])
 
   useEffect(() => {
     if (loading || !company || catalogRestoredRef.current) return
@@ -192,7 +190,7 @@ export function StorePage() {
     })
 
     if (!categorySlug && saved.categoryId !== null) {
-      navigate(
+      router.replace(
         catalogCategoryPath(
           company,
           saved.categoryId,
@@ -200,7 +198,6 @@ export function StorePage() {
           saved.subcategoryId,
           allSubcategories,
         ),
-        { replace: true },
       )
     }
 
@@ -213,7 +210,7 @@ export function StorePage() {
     categorySlug,
     categories,
     allSubcategories,
-    navigate,
+    router,
     setCatalogSelection,
   ])
 
@@ -226,7 +223,7 @@ export function StorePage() {
         defaultCategoryAppliedRef.current = true
         setCatalogSelection({ sortBy: catalogDefaults.defaultSort })
         if (catalogDefaults.defaultCategoryId !== null) {
-          navigate(
+          router.replace(
             catalogCategoryPath(
               company,
               catalogDefaults.defaultCategoryId,
@@ -234,7 +231,6 @@ export function StorePage() {
               null,
               allSubcategories,
             ),
-            { replace: true },
           )
         }
         return
@@ -246,7 +242,9 @@ export function StorePage() {
     const categoryId = resolveCategoryIdFromSlug(categorySlug, categories)
     if (categoryId === undefined) {
       showToast('Categoría no encontrada')
-      navigate(`/${company}`, { replace: true })
+      router.replace(
+        catalogCategoryPath(company, null, categories, null, allSubcategories),
+      )
       return
     }
 
@@ -256,9 +254,8 @@ export function StorePage() {
       const subId = resolveSubcategoryIdFromSlug(subcategorySlug, siblings)
       if (subId === undefined) {
         showToast('Subcategoría no encontrada')
-        navigate(
+        router.replace(
           catalogCategoryPath(company, categoryId, categories, null, allSubcategories),
-          { replace: true },
         )
         return
       }
@@ -275,7 +272,7 @@ export function StorePage() {
     categories,
     allSubcategories,
     catalogDefaults,
-    navigate,
+    router,
     setCatalogSelection,
     showToast,
   ])
@@ -289,7 +286,7 @@ export function StorePage() {
       search,
       sortBy,
     })
-    navigate(productDetailPath(company, product.id))
+    router.push(productDetailPath(company, product.id))
   }
 
   const handleAddToCart = (product: Product) => {
@@ -367,31 +364,6 @@ export function StorePage() {
   const catalogTitle = resolveCatalogTitle(search, selectedCategoryId, categories)
   const productCount = resolveProductCount(groupedSections, filteredProducts)
 
-  const seoConfig = useMemo(() => {
-    if (!company || !branding) return null
-    if (categorySlug) {
-      const label = resolveCategorySeoLabel(
-        selectedCategoryId,
-        selectedSubcategoryId,
-        categories,
-        allSubcategories,
-      )
-      if (label) {
-        return buildStoreCategorySeo(company, branding, label, location.pathname)
-      }
-    }
-    return buildStoreCatalogSeo(company, branding)
-  }, [
-    company,
-    branding,
-    categorySlug,
-    selectedCategoryId,
-    selectedSubcategoryId,
-    categories,
-    allSubcategories,
-    location.pathname,
-  ])
-
   useEffect(() => {
     setCatalogHeader({
       search,
@@ -437,7 +409,6 @@ export function StorePage() {
 
   return (
     <>
-      <StoreSeoHead config={seoConfig} />
       {showFloatingFilter ? (
         <StoreFilterFab
           activeCount={activeFilterCount}

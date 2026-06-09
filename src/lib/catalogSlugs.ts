@@ -2,6 +2,9 @@ import type { Category, Subcategory } from './types'
 import { FEATURED_CATEGORY_ID, isRealCategoryId } from './catalogFilters'
 
 export const FEATURED_CATEGORY_SLUG = 'destacados'
+export const ALL_CATEGORY_SLUG = 'todos'
+
+const RESERVED_CATEGORY_SLUGS = new Set([FEATURED_CATEGORY_SLUG, ALL_CATEGORY_SLUG])
 
 export function slugifyCatalogName(name: string): string {
   return (
@@ -20,7 +23,8 @@ export function getCategorySlug(category: Category, categories: Category[]): str
   const collision = categories.some(
     (other) => other.id !== category.id && slugifyCatalogName(other.name) === base,
   )
-  return collision ? `${base}-${category.id}` : base
+  const reserved = RESERVED_CATEGORY_SLUGS.has(base)
+  return collision || reserved ? `${base}-${category.id}` : base
 }
 
 export function getSubcategorySlug(subcategory: Subcategory, siblings: Subcategory[]): string {
@@ -36,6 +40,7 @@ export function resolveCategoryIdFromSlug(
   categories: Category[],
 ): number | null | undefined {
   if (slug === FEATURED_CATEGORY_SLUG) return FEATURED_CATEGORY_ID
+  if (slug === ALL_CATEGORY_SLUG) return null
   for (const category of categories) {
     if (getCategorySlug(category, categories) === slug) return category.id
   }
@@ -60,7 +65,7 @@ export function catalogCategoryPath(
   allSubcategories: Subcategory[] = [],
 ): string {
   const base = `/${company}`
-  if (categoryId === null) return base
+  if (categoryId === null) return `${base}/categoria/${ALL_CATEGORY_SLUG}`
   if (categoryId === FEATURED_CATEGORY_ID) {
     return `${base}/categoria/${FEATURED_CATEGORY_SLUG}`
   }
