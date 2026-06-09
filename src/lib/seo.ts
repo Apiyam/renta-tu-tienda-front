@@ -75,6 +75,25 @@ export function resolveProductShareImage(
   return resolveStoreShareImage(storeLogo)
 }
 
+/** URL OG del producto: HTTPS directa, proxy para base64, o logo de tienda. */
+export function resolveProductOgImageUrl(
+  company: string,
+  product: Product,
+  storeLogo?: string | null,
+): string {
+  const images = getProductImages(product)
+  for (const img of images) {
+    const url = resolveShareImageUrl(img)
+    if (url) return url
+  }
+  if (images.length > 0) {
+    return absoluteUrl(
+      `/api/og/product-image?company=${encodeURIComponent(company)}&id=${product.id}`,
+    )
+  }
+  return resolveStoreShareImage(storeLogo) ?? absoluteUrl('/og/home.jpg')
+}
+
 function productAvailability(product: Product): 'in stock' | 'out of stock' {
   if (product.is_unlimited_stock || product.stock > 0) return 'in stock'
   return 'out of stock'
@@ -201,16 +220,18 @@ export function buildStoreProductSeo(
   product: Product,
 ): PageSeoConfig {
   const storeName = branding.store_name.trim() || company
+  const productName = product.name.trim() || 'Producto'
+  const pageTitle = `${storeName} - ${productName}`
   const description = truncateDescription(productDescriptionText(product, storeName))
   const canonicalPath = `/${company}/producto/${product.id}`
   const url = absoluteUrl(canonicalPath)
-  const image = resolveProductShareImage(product, branding.logo) ?? absoluteUrl('/og/home.jpg')
+  const image = resolveProductOgImageUrl(company, product, branding.logo)
   const availability = productAvailability(product)
 
   const jsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: product.name,
+    name: productName,
     description,
     url,
     image: image ? [image] : undefined,
@@ -238,12 +259,12 @@ export function buildStoreProductSeo(
   }
 
   return {
-    title: product.name,
+    title: pageTitle,
     description,
     canonicalPath,
     ogType: 'product',
     image,
-    imageAlt: product.name,
+    imageAlt: productName,
     siteName: storeName,
     locale: DEFAULT_LOCALE,
     robots: 'index, follow',

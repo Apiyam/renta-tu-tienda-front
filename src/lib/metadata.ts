@@ -42,13 +42,20 @@ export function pageSeoToMetadata(config: PageSeoConfig): Metadata {
     },
   }
 
-  if (config.ogType === 'product' && config.productPrice != null) {
-    metadata.other = {
-      'product:price:amount': String(config.productPrice),
-      'product:price:currency': config.productCurrency ?? 'MXN',
-      ...(config.productAvailability
-        ? { 'product:availability': config.productAvailability }
-        : {}),
+  if (config.ogType === 'product') {
+    metadata.openGraph = {
+      ...metadata.openGraph,
+      type: 'website',
+    }
+    if (config.productPrice != null) {
+      metadata.other = {
+        'og:type': 'product',
+        'product:price:amount': String(config.productPrice),
+        'product:price:currency': config.productCurrency ?? 'MXN',
+        ...(config.productAvailability
+          ? { 'product:availability': config.productAvailability }
+          : {}),
+      }
     }
   }
 

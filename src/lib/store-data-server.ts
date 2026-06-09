@@ -23,7 +23,7 @@ import {
 import type { StoreBranding } from './storeCatalog'
 import { DEFAULT_THEME, parseBusinessConfig } from './theme'
 import type { Category, Product, Subcategory } from './types'
-import { getProductImages } from './productImages'
+import { mapServiceToProduct } from './storeCatalog'
 import { parseCatalogSettingsFromConfig } from './catalogSettings'
 
 function createServerSupabase() {
@@ -55,8 +55,6 @@ interface ServiceRow {
   image: string | null
   metadata: { images?: string[] } | null
   price: number | null
-  stock: number | null
-  is_unlimited_stock: boolean | null
   hide_price: boolean | null
 }
 
@@ -115,46 +113,17 @@ async function fetchProduct(businessId: number, productId: string): Promise<Prod
   const id = Number(productId)
   if (!Number.isFinite(id)) return null
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('service')
-    .select(
-      'id, brand_id, subcategory_id, title, name, description, price, image, metadata, stock, is_unlimited_stock, hide_price, featured, is_active',
-    )
+    .select('*')
     .eq('business_id', businessId)
     .eq('id', id)
     .eq('is_active', true)
     .maybeSingle()
 
-  if (!data) return null
+  if (error || !data) return null
 
-  const row = data as ServiceRow & {
-    brand_id: number
-    subcategory_id: number
-    featured: boolean
-    is_active: boolean
-  }
-
-  const images = getProductImages({
-    image: row.image,
-    metadata: row.metadata,
-  })
-
-  return {
-    id: row.id,
-    brand_id: row.brand_id,
-    subcategory_id: row.subcategory_id,
-    name: (row.title || row.name || 'Producto').trim(),
-    description: row.description,
-    price: row.price ?? 0,
-    image_base64: row.image,
-    images,
-    stock: row.stock ?? 0,
-    is_unlimited_stock: Boolean(row.is_unlimited_stock),
-    featured: Boolean(row.featured),
-    active: true,
-    created_at: '',
-    hide_price: Boolean(row.hide_price),
-  }
+  return mapServiceToProduct(data as Record<string, unknown>)
 }
 
 function resolveCategoryShareImage(

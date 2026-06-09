@@ -197,7 +197,7 @@ export async function fetchSubcategoriesBySlug(
   )
 }
 
-function mapServiceToProduct(row: Record<string, unknown>): Product {
+export function mapServiceToProduct(row: Record<string, unknown>): Product {
   const metadata =
     row.metadata && typeof row.metadata === 'object'
       ? (row.metadata as Record<string, unknown>)
