@@ -41,12 +41,19 @@ const DEFAULT_CATALOG_SELECTION: StoreCatalogSelection = {
   search: '',
 }
 
+export type StoreShareEnrichment = {
+  productName?: string | null
+}
+
 type StoreShellContextValue = {
   company: string
   branding: StoreBranding | null
   brandingLoading: boolean
   brandingError: string | null
   reloadBranding: () => Promise<void>
+  shareEnrichment: StoreShareEnrichment
+  setShareEnrichment: (patch: StoreShareEnrichment) => void
+  clearShareEnrichment: () => void
   catalogHeader: StoreCatalogHeaderConfig | null
   setCatalogHeader: (config: StoreCatalogHeaderConfig | null) => void
   catalogData: StoreCatalogData | null
@@ -97,6 +104,15 @@ export function StoreShellProvider({
   const [cartOpen, setCartOpen] = useState(false)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const [shareEnrichment, setShareEnrichmentState] = useState<StoreShareEnrichment>({})
+
+  const setShareEnrichment = useCallback((patch: StoreShareEnrichment) => {
+    setShareEnrichmentState((prev) => ({ ...prev, ...patch }))
+  }, [])
+
+  const clearShareEnrichment = useCallback(() => {
+    setShareEnrichmentState({})
+  }, [])
 
   const setCatalogSelection = useCallback((patch: Partial<StoreCatalogSelection>) => {
     setCatalogSelectionState((prev) => ({ ...prev, ...patch }))
@@ -154,6 +170,9 @@ export function StoreShellProvider({
       brandingLoading,
       brandingError,
       reloadBranding,
+      shareEnrichment,
+      setShareEnrichment,
+      clearShareEnrichment,
       catalogHeader,
       setCatalogHeader,
       catalogData,
@@ -181,6 +200,9 @@ export function StoreShellProvider({
       brandingLoading,
       brandingError,
       reloadBranding,
+      shareEnrichment,
+      setShareEnrichment,
+      clearShareEnrichment,
       catalogHeader,
       catalogData,
       catalogSelection,

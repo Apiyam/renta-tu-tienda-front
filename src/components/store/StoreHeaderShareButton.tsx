@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { SfIconShare } from '@storefront-ui/react'
-import { buildStoreShareMessage, shareOrCopyUrl } from '../../lib/share'
+import { buildStoreSharePayload, shareOrCopyUrl, type StoreShareKind } from '../../lib/share'
+import { useStoreShell } from '../../lib/storeShell'
 import { usePostHog } from '@posthog/react'
 
 interface StoreHeaderShareButtonProps {
@@ -10,6 +12,13 @@ interface StoreHeaderShareButtonProps {
   iconColor?: string
 }
 
+const SHARE_ARIA_LABEL: Record<StoreShareKind, string> = {
+  product: 'Compartir producto',
+  category: 'Compartir categoría',
+  contact: 'Compartir contacto',
+  store: 'Compartir tienda',
+}
+
 export function StoreHeaderShareButton({
   companySlug,
   storeName,
@@ -17,19 +26,36 @@ export function StoreHeaderShareButton({
   iconColor = '#faf6f1',
 }: StoreHeaderShareButtonProps) {
   const [shareMsg, setShareMsg] = useState<string | null>(null)
+  const pathname = usePathname()
+  const { catalogData, shareEnrichment } = useStoreShell()
   const posthog = usePostHog()
   const displayName = storeName?.trim() || 'mi tienda'
-  const storeUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/${companySlug}`
-      : `/${companySlug}`
-  const shareText = buildStoreShareMessage(displayName, storeUrl)
+
+  const sharePayload = useMemo(
+    () =>
+      buildStoreSharePayload({
+        storeName: displayName,
+        companySlug,
+        pathname,
+        categories: catalogData?.categories,
+        subcategories: catalogData?.allSubcategories,
+        productName: shareEnrichment.productName,
+      }),
+    [
+      displayName,
+      companySlug,
+      pathname,
+      catalogData?.categories,
+      catalogData?.allSubcategories,
+      shareEnrichment.productName,
+    ],
+  )
 
   const shareStore = async () => {
     const result = await shareOrCopyUrl({
-      url: storeUrl,
-      title: displayName,
-      text: shareText,
+      url: sharePayload.url,
+      title: sharePayload.title,
+      text: sharePayload.text,
     })
 
     if (result === 'cancelled') return
@@ -37,6 +63,7 @@ export function StoreHeaderShareButton({
     posthog?.capture('store_shared', {
       store: companySlug,
       method: result,
+      kind: sharePayload.kind,
     })
 
     if (result === 'shared' || result === 'copied') {
@@ -59,7 +86,7 @@ export function StoreHeaderShareButton({
         type="button"
         className="inline-flex items-center justify-center w-11 h-11 rounded-full shadow-md hover:opacity-95 active:scale-95 transition-transform"
         style={{ background: primaryColor, color: iconColor }}
-        aria-label="Compartir tienda"
+        aria-label={SHARE_ARIA_LABEL[sharePayload.kind]}
         onClick={shareStore}
       >
         <SfIconShare />

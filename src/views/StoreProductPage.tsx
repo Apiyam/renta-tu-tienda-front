@@ -15,7 +15,7 @@ import { usePostHog } from '@posthog/react'
 export function StoreProductPage() {
   const params = useParams<{ productId: string }>()
   const productId = params.productId
-  const { company, branding, showToast } = useStoreShell()
+  const { company, branding, showToast, setShareEnrichment, clearShareEnrichment } = useStoreShell()
   const router = useRouter()
   const { addItem } = useCart()
   const posthog = usePostHog()
@@ -76,6 +76,15 @@ export function StoreProductPage() {
   useEffect(() => {
     loadData()
   }, [loadData])
+
+  useEffect(() => {
+    if (product?.name) {
+      setShareEnrichment({ productName: product.name })
+    }
+    return () => {
+      clearShareEnrichment()
+    }
+  }, [product?.name, setShareEnrichment, clearShareEnrichment])
 
   const backBar = (
     <div className="bg-white border-b border-neutral-200 px-2 py-2">

@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 import type { Metadata } from 'next'
 import { FEATURED_CATEGORY_ID } from './catalogFilters'
 import {
+  ALL_CATEGORY_SLUG,
   FEATURED_CATEGORY_SLUG,
   getCategorySlug,
   getSubcategorySlug,
@@ -19,12 +20,16 @@ import {
   buildStoreCategorySeo,
   buildStoreContactSeo,
   buildStoreProductSeo,
+  resolveCategoryOgImageUrl,
+  resolveStoreShareImage,
+  absoluteUrl,
 } from './seo'
 import type { StoreBranding } from './storeCatalog'
 import { DEFAULT_THEME, parseBusinessConfig } from './theme'
 import type { Category, Product, Subcategory } from './types'
 import { mapServiceToProduct } from './storeCatalog'
 import { parseCatalogSettingsFromConfig } from './catalogSettings'
+import { getProductImages } from './productImages'
 
 function createServerSupabase() {
   const { supabaseUrl, supabaseAnonKey } = getPublicEnv()
@@ -47,15 +52,36 @@ interface BusinessRow {
   email: string | null
 }
 
-interface ServiceRow {
-  id: number
-  title: string | null
-  name: string | null
-  description: string | null
-  image: string | null
-  metadata: { images?: string[] } | null
-  price: number | null
-  hide_price: boolean | null
+function mapCategoryRow(row: Record<string, unknown>): Category {
+  return {
+    id: Number(row.id),
+    name: String(row.name ?? ''),
+    emoji: row.emoji ? String(row.emoji) : null,
+    image_base64: row.image_base64
+      ? String(row.image_base64)
+      : row.image
+        ? String(row.image)
+        : null,
+    sort_order: row.sort_order == null ? null : Number(row.sort_order),
+    active: Boolean(row.is_active ?? row.active ?? true),
+    created_at: String(row.created_at ?? new Date().toISOString()),
+  }
+}
+
+function mapSubcategoryRow(row: Record<string, unknown>): Subcategory {
+  return {
+    id: Number(row.id),
+    category_id: Number(row.category_id),
+    name: String(row.name ?? ''),
+    image_base64: row.image_base64
+      ? String(row.image_base64)
+      : row.image
+        ? String(row.image)
+        : null,
+    sort_order: row.sort_order == null ? null : Number(row.sort_order),
+    active: Boolean(row.is_active ?? row.active ?? true),
+    created_at: String(row.created_at ?? new Date().toISOString()),
+  }
 }
 
 async function fetchBusiness(slug: string): Promise<BusinessRow | null> {
@@ -88,24 +114,44 @@ async function fetchCategories(businessId: number): Promise<Category[]> {
   const supabase = createServerSupabase()
   const { data } = await supabase
     .from('category')
-    .select('id, name, emoji, image_base64, sort_order, active, created_at')
+    .select('*')
     .eq('business_id', businessId)
-    .eq('active', true)
+    .eq('is_active', true)
     .order('sort_order', { ascending: true, nullsFirst: false })
 
-  return (data ?? []) as Category[]
+  return (data ?? []).map((row) => mapCategoryRow(row as Record<string, unknown>))
 }
 
 async function fetchSubcategories(businessId: number): Promise<Subcategory[]> {
   const supabase = createServerSupabase()
   const { data } = await supabase
     .from('subcategory')
-    .select('id, category_id, name, image_base64, sort_order, active, created_at')
+    .select('*')
     .eq('business_id', businessId)
-    .eq('active', true)
+    .eq('is_active', true)
     .order('sort_order', { ascending: true, nullsFirst: false })
 
-  return (data ?? []) as Subcategory[]
+  return (data ?? []).map((row) => mapSubcategoryRow(row as Record<string, unknown>))
+}
+
+async function fetchFeaturedProductImage(businessId: number): Promise<string | null> {
+  const supabase = createServerSupabase()
+  const { data } = await supabase
+    .from('service')
+    .select('*')
+    .eq('business_id', businessId)
+    .eq('is_active', true)
+    .order('id', { ascending: false })
+    .limit(40)
+
+  for (const row of data ?? []) {
+    const product = mapServiceToProduct(row as Record<string, unknown>)
+    if (!product.featured) continue
+    const images = getProductImages(product)
+    if (images[0]) return images[0]
+  }
+
+  return null
 }
 
 async function fetchProduct(businessId: number, productId: string): Promise<Product | null> {
@@ -124,24 +170,6 @@ async function fetchProduct(businessId: number, productId: string): Promise<Prod
   if (error || !data) return null
 
   return mapServiceToProduct(data as Record<string, unknown>)
-}
-
-function resolveCategoryShareImage(
-  categoryId: number | null,
-  subcategoryId: number | null,
-  categories: Category[],
-  subcategories: Subcategory[],
-): string | null {
-  if (subcategoryId) {
-    const sub = subcategories.find((s) => s.id === subcategoryId)
-    if (sub?.image_base64) return sub.image_base64
-  }
-  if (categoryId === FEATURED_CATEGORY_ID) return null
-  if (categoryId) {
-    const category = categories.find((c) => c.id === categoryId)
-    if (category?.image_base64) return category.image_base64
-  }
-  return null
 }
 
 function fallbackMetadata(config: ReturnType<typeof buildHomeSeo>): Metadata {
@@ -199,10 +227,19 @@ export async function getStoreCategorySeoConfig(
     if (!business) return buildHomeSeo()
 
     const branding = mapBranding(business)
-    const [categories, subcategories] = await Promise.all([
+    const [categories, subcategories, featuredImage] = await Promise.all([
       fetchCategories(business.id),
       fetchSubcategories(business.id),
+      fetchFeaturedProductImage(business.id),
     ])
+
+    if (categorySlug === ALL_CATEGORY_SLUG) {
+      const label = 'Todos los productos'
+      const canonicalPath = `/${company}/categoria/${ALL_CATEGORY_SLUG}`
+      const image =
+        resolveStoreShareImage(branding.logo) ?? absoluteUrl('/og/home.jpg')
+      return buildStoreCategorySeo(company, branding, label, canonicalPath, image)
+    }
 
     const categoryId = resolveCategoryIdFromSlug(categorySlug, categories)
     if (categoryId === undefined) {
@@ -244,11 +281,16 @@ export async function getStoreCategorySeoConfig(
       }
     }
 
-    const categoryImage = resolveCategoryShareImage(
+    const categoryImage = resolveCategoryOgImageUrl(
+      company,
+      categorySlug,
       categoryId,
       subcategoryId,
       categories,
       subcategories,
+      branding.logo,
+      subcategorySlug,
+      featuredImage,
     )
 
     return buildStoreCategorySeo(company, branding, label, canonicalPath, categoryImage)

@@ -2,9 +2,10 @@ import { resolveSiteOrigin } from './env'
 import { stripHtmlToText } from './descriptionHtml'
 import { imageSrc } from './format'
 import { getProductImages } from './productImages'
-import type { Product } from './types'
+import type { Category, Product, Subcategory } from './types'
 import type { StoreBranding } from './storeCatalog'
 import type { StoreContactInfo } from './contactTypes'
+import { FEATURED_CATEGORY_ID } from './catalogFilters'
 
 export interface PageSeoConfig {
   title: string
@@ -109,6 +110,60 @@ function storeDescriptionText(branding: StoreBranding, storeName: string): strin
   return `Catálogo en línea de ${storeName}.`
 }
 
+function categoryDescriptionText(categoryLabel: string, storeName: string): string {
+  return `${categoryLabel} en ${storeName}. Explora el catálogo y pide por WhatsApp.`
+}
+
+function resolveCategoryRawImage(
+  categoryId: number | null,
+  subcategoryId: number | null,
+  categories: Category[],
+  subcategories: Subcategory[],
+): string | null {
+  if (subcategoryId) {
+    const sub = subcategories.find((s) => s.id === subcategoryId)
+    if (sub?.image_base64) return sub.image_base64
+  }
+  if (categoryId === FEATURED_CATEGORY_ID) return null
+  if (categoryId) {
+    const category = categories.find((c) => c.id === categoryId)
+    if (category?.image_base64) return category.image_base64
+  }
+  return null
+}
+
+/** URL OG de categoría: HTTPS directa, proxy para base64, o logo de tienda. */
+export function resolveCategoryOgImageUrl(
+  company: string,
+  categorySlug: string,
+  categoryId: number | null,
+  subcategoryId: number | null,
+  categories: Category[],
+  subcategories: Subcategory[],
+  storeLogo?: string | null,
+  subcategorySlug?: string,
+  featuredFallbackImage?: string | null,
+): string {
+  let raw = resolveCategoryRawImage(categoryId, subcategoryId, categories, subcategories)
+  if (!raw && categoryId === FEATURED_CATEGORY_ID && featuredFallbackImage) {
+    raw = featuredFallbackImage
+  }
+
+  if (raw) {
+    const publicUrl = resolveShareImageUrl(raw)
+    if (publicUrl) return publicUrl
+
+    const params = new URLSearchParams({
+      company,
+      category: categorySlug,
+    })
+    if (subcategorySlug) params.set('sub', subcategorySlug)
+    return absoluteUrl(`/api/og/category-image?${params.toString()}`)
+  }
+
+  return resolveStoreShareImage(storeLogo) ?? absoluteUrl('/og/home.jpg')
+}
+
 function productDescriptionText(product: Product, storeName: string): string {
   const fromDescription = toPlainDescription(product.description)
   if (fromDescription) return fromDescription
@@ -177,34 +232,30 @@ export function buildStoreCategorySeo(
   branding: StoreBranding,
   categoryLabel: string,
   canonicalPath: string,
-  categoryImage?: string | null,
+  image: string,
 ): PageSeoConfig {
   const storeName = branding.store_name.trim() || company
-  const description = truncateDescription(
-    `${categoryLabel} — catálogo de ${storeName}.`,
-  )
+  const pageTitle = `${storeName} - ${categoryLabel}`
+  const description = truncateDescription(categoryDescriptionText(categoryLabel, storeName))
   const url = absoluteUrl(canonicalPath)
-  const image =
-    resolveShareImageUrl(categoryImage) ??
-    resolveStoreShareImage(branding.logo) ??
-    absoluteUrl('/og/home.jpg')
 
   return {
-    title: `${storeName} - ${categoryLabel}`,
+    title: pageTitle,
     description,
     canonicalPath,
     ogType: 'website',
     image,
-    imageAlt: `${storeName} - ${categoryLabel}`,
+    imageAlt: categoryLabel,
     siteName: storeName,
     locale: DEFAULT_LOCALE,
     robots: 'index, follow',
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
-      name: `${storeName} - ${categoryLabel}`,
+      name: pageTitle,
       url,
       description,
+      image: image ? [image] : undefined,
       isPartOf: {
         '@type': 'Store',
         name: storeName,
