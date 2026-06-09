@@ -2,7 +2,7 @@ import { SfButton, SfIconShoppingCart } from '@storefront-ui/react'
 import type { Product } from '../../lib/types'
 import type { ProductCategorySection } from '../../lib/sortProducts'
 import { formatPrice } from '../../lib/format'
-import { isProductInStock } from '../../lib/productStock'
+import { isProductInStock, isLastUnitAvailable } from '../../lib/productStock'
 import { ProductImage } from './ProductImage'
 
 interface ProductGridProps {
@@ -25,6 +25,7 @@ function ProductCard({
   onOpen: (product: Product) => void
 }) {
   const inStock = isProductInStock(product)
+  const lastUnit = isLastUnitAvailable(product)
 
   return (
     <article
@@ -47,6 +48,11 @@ function ProductCard({
           {product.featured ? (
             <span className="absolute left-2 top-2 rounded-full bg-[var(--store-primary)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">
               Top
+            </span>
+          ) : null}
+          {lastUnit ? (
+            <span className="absolute right-2 top-2 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-900 shadow-sm">
+              Última unidad
             </span>
           ) : null}
         </div>

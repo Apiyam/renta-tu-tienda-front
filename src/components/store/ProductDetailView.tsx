@@ -14,7 +14,7 @@ import type { Product } from '../../lib/types'
 import { formatPrice } from '../../lib/format'
 import { getProductImages } from '../../lib/productImages'
 import { isRichDescription } from '../../lib/descriptionHtml'
-import { isProductInStock } from '../../lib/productStock'
+import { isProductInStock, isLastUnitAvailable } from '../../lib/productStock'
 import { ProductImageGallery } from './ProductImageGallery'
 
 interface ProductDetailViewProps {
@@ -26,6 +26,7 @@ interface ProductDetailViewProps {
 export function ProductDetailView({ product, storeLogo, onAdd }: ProductDetailViewProps) {
   const inputId = useId()
   const inStock = isProductInStock(product)
+  const lastUnit = isLastUnitAvailable(product)
   const min = 1
   const max = inStock ? (product.is_unlimited_stock ? 9999 : Math.max(product.stock, 1)) : 0
   const [value, { inc, dec, set }] = useCounter(min)
@@ -100,16 +101,20 @@ export function ProductDetailView({ product, storeLogo, onAdd }: ProductDetailVi
 
         <section
           className={`flex items-center gap-3 mt-3 rounded-xl border px-3 py-2.5 ${
-            product.is_unlimited_stock || inStock
-              ? 'border-emerald-200/90 bg-emerald-50/90 text-emerald-950'
-              : 'border-neutral-200 bg-neutral-50 text-neutral-600'
+            lastUnit
+              ? 'border-amber-200 bg-amber-50 text-amber-950'
+              : product.is_unlimited_stock || inStock
+                ? 'border-emerald-200/90 bg-emerald-50/90 text-emerald-950'
+                : 'border-neutral-200 bg-neutral-50 text-neutral-600'
           }`}
         >
           <span
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full shadow-sm ${
-              product.is_unlimited_stock || inStock
-                ? 'bg-emerald-500 text-white'
-                : 'bg-neutral-400 text-white'
+              lastUnit
+                ? 'bg-amber-500 text-white'
+                : product.is_unlimited_stock || inStock
+                  ? 'bg-emerald-500 text-white'
+                  : 'bg-neutral-400 text-white'
             }`}
             aria-hidden
           >
@@ -120,7 +125,9 @@ export function ProductDetailView({ product, storeLogo, onAdd }: ProductDetailVi
             )}
           </span>
           <p className="text-sm leading-snug">
-            {product.is_unlimited_stock ? (
+            {lastUnit ? (
+              <span className="font-bold text-amber-900">¡Última unidad disponible!</span>
+            ) : product.is_unlimited_stock ? (
               <>
                 <span className="font-bold">Disponible</span>
                 <span className="text-emerald-800/80"> — stock ilimitado</span>
